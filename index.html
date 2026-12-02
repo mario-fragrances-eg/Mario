@@ -4,40 +4,72 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MARIO | Luxury Perfumes</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070709'/%3E%3Crect x='3' y='3' width='58' height='58' rx='13' fill='none' stroke='%23D4AF37' stroke-width='2'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Georgia, serif' font-size='30' font-weight='bold' fill='%23D4AF37'%3EM%3C/text%3E%3C/svg%3E">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
     <!-- Custom Stylesheet -->
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col selection:bg-[#D4AF37]/30 selection:text-white">
+    <div class="luxury-grain" aria-hidden="true"></div>
 
-    <!-- Navbar (Locked Brand Logo) -->
-    <nav class="sticky top-0 z-40 bg-black/90 backdrop-blur-md border-b border-zinc-800 px-4 md:px-10 py-4">
-        <div class="max-w-7xl mx-auto flex justify-between items-center">
-            <a href="#" onclick="switchView('store')" id="nav-brand-logo" class="text-2xl md:text-3xl font-bold tracking-widest brand-font gold-text">
-                MARIO
+    <!-- Top Luxury Announcement Bar -->
+    <div class="bg-[#0B0B0E] border-b border-white/5 py-2 px-4 text-center text-[11px] md:text-xs text-zinc-300 tracking-wide">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <span class="inline-flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full gold-bg inline-block"></span>
+                <span data-i18n="promo_banner">شحن سريع لجميع محافظات مصر • الدفع عند الاستلام أو عبر المحافظ الإلكترونية</span>
+            </span>
+        </div>
+    </div>
+
+    <!-- Sticky Luxury Navbar -->
+    <nav class="sticky top-0 z-40 bg-[#070709]/85 backdrop-blur-xl border-b border-white/10 px-4 md:px-10 py-3.5 transition-all">
+        <div class="max-w-7xl mx-auto flex justify-between items-center gap-3">
+            <!-- Brand Wordmark (Locked) -->
+            <a href="#" onclick="switchView('store'); return false;" class="group flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl border border-[#D4AF37]/50 bg-[#121216] flex items-center justify-center shadow-inner group-hover:border-[#D4AF37] transition">
+                    <span class="brand-font text-lg font-bold gold-text">M</span>
+                </div>
+                <div class="flex flex-col leading-none">
+                    <span id="nav-brand-logo" class="text-xl md:text-2xl font-bold tracking-[0.22em] brand-font gold-text">MARIO</span>
+                    <span class="text-[9px] uppercase tracking-[0.28em] text-zinc-500 mt-0.5 hidden sm:block">Haute Parfumerie</span>
+                </div>
             </a>
 
-            <div class="flex items-center gap-3 md:gap-6">
-                <button onclick="switchView('store')" class="text-sm hover:text-[#D4AF37] transition" data-i18n="nav_store">المتجر</button>
-                
+            <!-- Center Links (Desktop) -->
+            <div class="hidden lg:flex items-center gap-7 text-sm text-zinc-300">
+                <button onclick="switchView('store')" class="hover:text-[#D4AF37] transition font-medium" data-i18n="nav_store">المتجر</button>
+                <a href="#products-section" onclick="switchView('store')" class="hover:text-[#D4AF37] transition font-medium" data-i18n="nav_collection">المجموعة العطرية</a>
+                <a href="#scent-finder-section" onclick="switchView('store')" class="hover:text-[#D4AF37] transition font-medium" data-i18n="nav_finder">مستشار العطور</a>
+                <a href="#why-mario-section" onclick="switchView('store')" class="hover:text-[#D4AF37] transition font-medium" data-i18n="nav_craft">لماذا MARIO</a>
+            </div>
+
+            <!-- Right Actions -->
+            <div class="flex items-center gap-2.5 md:gap-3.5">
                 <!-- Protected Owner Button -->
-                <button onclick="openAdminAuth()" class="text-sm bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-lg border border-zinc-700 transition flex items-center gap-1.5">
-                    <span>🔒</span>
-                    <span data-i18n="nav_admin">لوحة تحكم المالك</span>
+                <button onclick="openAdminAuth()" class="text-xs md:text-sm bg-white/5 hover:bg-white/10 px-3 py-2 rounded-xl border border-white/10 hover:border-[#D4AF37]/50 transition flex items-center gap-1.5 text-zinc-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 gold-text shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                    <span class="hidden sm:inline" data-i18n="nav_admin">لوحة تحكم المالك</span>
                 </button>
-                
-                <button onclick="toggleLanguage()" class="text-xs font-bold border border-zinc-700 px-2.5 py-1.5 rounded hover:border-[#D4AF37] transition">
+
+                <!-- Language Toggle -->
+                <button onclick="toggleLanguage()" class="text-xs font-bold border border-white/15 bg-white/5 px-3 py-2 rounded-xl hover:border-[#D4AF37] hover:text-[#D4AF37] transition">
                     <span id="lang-label">EN</span>
                 </button>
 
-                <button onclick="toggleCart()" class="relative p-2 hover:text-[#D4AF37] transition">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                <!-- Cart Button -->
+                <button onclick="toggleCart()" aria-label="Shopping Cart" class="relative p-2.5 rounded-xl bg-white/5 border border-white/10 hover:border-[#D4AF37]/60 hover:text-[#D4AF37] transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
                     </svg>
-                    <span id="cart-count" class="absolute -top-1 -right-1 gold-bg text-black text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">0</span>
+                    <span id="cart-count" class="absolute -top-1.5 -right-1.5 gold-bg text-black text-[11px] font-extrabold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow-md">0</span>
                 </button>
             </div>
         </div>
@@ -45,185 +77,414 @@
 
     <!-- STORE VIEW -->
     <main id="store-view" class="flex-grow">
-        <section class="relative py-20 px-4 text-center bg-gradient-to-b from-zinc-900 to-[#0F0F0F] border-b border-zinc-800/60">
-            <div class="max-w-3xl mx-auto">
-                <!-- Locked Tag, Title, and CTA Button -->
-                <span id="hero-tag-display" class="text-xs uppercase tracking-[0.3em] gold-text block mb-3">عطور مصممة لتدوم</span>
-                <h1 id="hero-title-display" class="text-4xl md:text-6xl font-bold mb-6 leading-tight">
-                    اكتشف توقيعك العطري مع MARIO
-                </h1>
-                <p id="hero-sub-display" class="text-zinc-400 text-base md:text-lg mb-8 max-w-xl mx-auto">
-                    تركيبات عطرية فريدة بثبات عالي وفوحان استثنائي، تصلك لباب بيتك مع الدفع عند الاستلام أو كاش.
-                </p>
-                <a href="#products-section" id="hero-cta-display" class="inline-block gold-bg text-black font-bold px-8 py-3.5 rounded-full hover:opacity-90 transition shadow-lg">
-                    تسوق المجموعة الآن
-                </a>
+
+        <!-- HERO SECTION -->
+        <section class="relative overflow-hidden pt-12 pb-20 md:py-24 px-4 md:px-10 border-b border-white/5">
+            <!-- Ambient Orbs -->
+            <div class="hero-orb absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[340px] pointer-events-none"></div>
+
+            <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">
+                <!-- Editorial Copy (7 Cols) -->
+                <div class="lg:col-span-7 text-center lg:text-start animate-fade-up">
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.04] border border-[#D4AF37]/30 mb-6">
+                        <span class="w-2 h-2 rounded-full gold-bg animate-pulse"></span>
+                        <span id="hero-tag-display" class="text-xs uppercase tracking-[0.22em] gold-text font-semibold">عطور مصممة لتدوم</span>
+                    </div>
+
+                    <h1 id="hero-title-display" class="text-4xl sm:text-5xl lg:text-6xl font-extrabold mb-6 leading-[1.2] tracking-tight text-white">
+                        اكتشف توقيعك العطري مع MARIO
+                    </h1>
+
+                    <p id="hero-sub-display" class="text-zinc-400 text-base md:text-lg mb-9 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                        تركيبات عطرية فريدة بثبات عالي وفوحان استثنائي، تصلك لباب بيتك مع الدفع عند الاستلام أو كاش.
+                    </p>
+
+                    <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4 mb-12">
+                        <a href="#products-section" id="hero-cta-display" class="btn-luxury inline-flex items-center justify-center gold-bg text-black font-bold px-8 py-4 rounded-full text-sm md:text-base shadow-xl">
+                            تسوق المجموعة الآن
+                        </a>
+                        <a href="#scent-finder-section" class="inline-flex items-center gap-2 px-7 py-4 rounded-full border border-white/15 bg-white/[0.03] hover:border-[#D4AF37]/60 hover:bg-white/[0.06] text-zinc-200 font-semibold text-sm md:text-base transition" data-i18n="hero_finder_cta">
+                            <span>✨</span>
+                            <span>اكتشف عطرك المثالي</span>
+                        </a>
+                    </div>
+
+                    <!-- Trust Metrics -->
+                    <div class="grid grid-cols-3 gap-4 max-w-xl mx-auto lg:mx-0 pt-6 border-t border-white/10">
+                        <div>
+                            <p class="text-xl md:text-2xl font-bold gold-text brand-font">24H+</p>
+                            <p class="text-[11px] md:text-xs text-zinc-400 mt-0.5" data-i18n="metric_longevity">ثبات وفوحان يدوم</p>
+                        </div>
+                        <div>
+                            <p class="text-xl md:text-2xl font-bold text-white brand-font">100%</p>
+                            <p class="text-[11px] md:text-xs text-zinc-400 mt-0.5" data-i18n="metric_oils">زيوت عطرية نقية</p>
+                        </div>
+                        <div>
+                            <p class="text-xl md:text-2xl font-bold text-emerald-400 brand-font">COD</p>
+                            <p class="text-[11px] md:text-xs text-zinc-400 mt-0.5" data-i18n="metric_delivery">دفع عند الاستلام وكاش</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bespoke Luxury Bottle Visual Showcase (5 Cols) -->
+                <div class="lg:col-span-5 flex justify-center relative">
+                    <div class="relative w-full max-w-[360px] aspect-[4/5] rounded-[2rem] glass-panel border border-[#D4AF37]/25 p-6 flex flex-col items-center justify-center overflow-hidden shadow-2xl">
+                        <!-- Arch Frame -->
+                        <div class="absolute inset-4 rounded-[1.5rem] border border-white/5 pointer-events-none"></div>
+                        <div class="hero-orb w-56 h-56 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></div>
+
+                        <!-- Floating Olfactory Badges -->
+                        <div class="hidden sm:flex items-center gap-1.5 absolute top-7 right-6 px-3 py-1 rounded-full bg-black/70 border border-[#D4AF37]/30 text-[11px] text-zinc-200 backdrop-blur-md z-20">
+                            <span class="gold-text">✦</span>
+                            <span data-i18n="note_badge_1">عنبر وفانيليا</span>
+                        </div>
+                        <div class="hidden sm:flex items-center gap-1.5 absolute bottom-20 left-5 px-3 py-1 rounded-full bg-black/70 border border-[#D4AF37]/30 text-[11px] text-zinc-200 backdrop-blur-md z-20">
+                            <span class="gold-text">✦</span>
+                            <span data-i18n="note_badge_2">برغموت وأخشاب</span>
+                        </div>
+
+                        <!-- Crafted Luxury SVG Bottle -->
+                        <div class="animate-float-slow relative z-10 flex flex-col items-center">
+                            <svg viewBox="0 0 220 300" class="w-48 md:w-56 h-auto drop-shadow-[0_25px_35px_rgba(0,0,0,0.9)]" aria-hidden="true">
+                                <defs>
+                                    <linearGradient id="heroGold" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#FFF2B2"/>
+                                        <stop offset="45%" stop-color="#D4AF37"/>
+                                        <stop offset="100%" stop-color="#8A6612"/>
+                                    </linearGradient>
+                                    <linearGradient id="heroGlass" x1="0" y1="0" x2="1" y2="0">
+                                        <stop offset="0%" stop-color="#27221B" stop-opacity="0.95"/>
+                                        <stop offset="30%" stop-color="#4A391C" stop-opacity="0.72"/>
+                                        <stop offset="70%" stop-color="#1E1B16" stop-opacity="0.88"/>
+                                        <stop offset="100%" stop-color="#0E0D0B" stop-opacity="0.98"/>
+                                    </linearGradient>
+                                    <linearGradient id="heroLiquid" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#D4AF37" stop-opacity="0.45"/>
+                                        <stop offset="100%" stop-color="#6B4812" stop-opacity="0.75"/>
+                                    </linearGradient>
+                                </defs>
+                                <!-- Cap -->
+                                <rect x="82" y="18" width="56" height="44" rx="5" fill="url(#heroGold)"/>
+                                <rect x="82" y="18" width="12" height="44" rx="3" fill="rgba(255,255,255,0.22)"/>
+                                <!-- Neck -->
+                                <rect x="92" y="62" width="36" height="14" rx="2" fill="#18181D" stroke="url(#heroGold)" stroke-width="1.5"/>
+                                <!-- Shoulders & Bottle Body -->
+                                <path d="M56 96 C56 80 78 76 110 76 C142 76 164 80 164 96 L172 252 C173 266 162 276 148 276 L72 276 C58 276 47 266 48 252 Z" fill="url(#heroGlass)" stroke="url(#heroGold)" stroke-width="1.8"/>
+                                <!-- Liquid Level -->
+                                <path d="M56 126 L164 126 L170 248 C170 260 160 268 148 268 L72 268 C60 268 50 260 50 248 Z" fill="url(#heroLiquid)"/>
+                                <!-- Glass Reflection -->
+                                <path d="M64 102 L68 250" stroke="rgba(255,255,255,0.22)" stroke-width="4" stroke-linecap="round"/>
+                                <path d="M154 106 L157 244" stroke="rgba(255,255,255,0.09)" stroke-width="2" stroke-linecap="round"/>
+                                <!-- Label Plaque -->
+                                <rect x="70" y="138" width="80" height="84" rx="6" fill="#0B0B0E" stroke="url(#heroGold)" stroke-width="1.3"/>
+                                <rect x="74" y="142" width="72" height="76" rx="4" fill="none" stroke="rgba(212,175,55,0.3)" stroke-width="0.7"/>
+                                <text x="110" y="176" text-anchor="middle" font-family="Georgia, serif" font-size="16" font-weight="bold" letter-spacing="3" fill="url(#heroGold)">MARIO</text>
+                                <line x1="88" y1="186" x2="132" y2="186" stroke="rgba(212,175,55,0.5)" stroke-width="0.8"/>
+                                <text x="110" y="201" text-anchor="middle" font-family="sans-serif" font-size="7.5" letter-spacing="2" fill="#A1A1AA">EXTRAIT DE PARFUM</text>
+                            </svg>
+                        </div>
+
+                        <div class="mt-3 text-center relative z-10">
+                            <p class="text-[11px] uppercase tracking-[0.26em] gold-text font-semibold">Signature Edition</p>
+                            <p class="text-xs text-zinc-400 mt-0.5" data-i18n="hero_bottle_caption">تركيبات مختارة بعناية لأصحاب الذوق الرفيع</p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
-        <section id="products-section" class="max-w-7xl mx-auto py-16 px-4 md:px-10">
-            <div class="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
-                <!-- Locked Collection Heading -->
-                <h2 id="collection-title-display" class="text-2xl md:text-3xl font-bold">مجموعة عطور MARIO</h2>
-                
-                <div class="flex gap-2 flex-wrap justify-center">
-                    <button onclick="filterProducts('all')" class="filter-btn active px-4 py-1.5 rounded-full text-sm border border-[#D4AF37] gold-bg text-black font-semibold" data-filter="all" data-i18n="filter_all">الكل</button>
-                    <button onclick="filterProducts('men')" class="filter-btn px-4 py-1.5 rounded-full text-sm border border-zinc-700 hover:border-[#D4AF37]" data-filter="men" data-i18n="filter_men">رجالي</button>
-                    <button onclick="filterProducts('women')" class="filter-btn px-4 py-1.5 rounded-full text-sm border border-zinc-700 hover:border-[#D4AF37]" data-filter="women" data-i18n="filter_women">حريمي</button>
-                    <button onclick="filterProducts('unisex')" class="filter-btn px-4 py-1.5 rounded-full text-sm border border-zinc-700 hover:border-[#D4AF37]" data-filter="unisex" data-i18n="filter_unisex">للجنسين</button>
+        <!-- PRODUCTS COLLECTION SECTION -->
+        <section id="products-section" class="max-w-7xl mx-auto py-16 md:py-20 px-4 md:px-10">
+            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-8 gap-6">
+                <div>
+                    <span class="text-xs uppercase tracking-[0.25em] gold-text font-semibold block mb-2" data-i18n="collection_eyebrow">إصدارات حصرية</span>
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <!-- Locked Collection Heading -->
+                        <h2 id="collection-title-display" class="text-3xl md:text-4xl font-extrabold text-white">مجموعة عطور MARIO</h2>
+                        <span id="products-count-badge" class="text-xs px-3 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-300 font-semibold">0</span>
+                    </div>
+                </div>
+
+                <!-- Filter Pills -->
+                <div class="flex gap-2 flex-wrap">
+                    <button onclick="filterProducts('all')" class="filter-btn active px-4 py-2 rounded-full text-xs md:text-sm border border-[#D4AF37] gold-bg text-black font-semibold transition" data-filter="all" data-i18n="filter_all">الكل</button>
+                    <button onclick="filterProducts('men')" class="filter-btn px-4 py-2 rounded-full text-xs md:text-sm border border-white/15 bg-white/[0.03] hover:border-[#D4AF37] transition" data-filter="men" data-i18n="filter_men">رجالي</button>
+                    <button onclick="filterProducts('women')" class="filter-btn px-4 py-2 rounded-full text-xs md:text-sm border border-white/15 bg-white/[0.03] hover:border-[#D4AF37] transition" data-filter="women" data-i18n="filter_women">حريمي</button>
+                    <button onclick="filterProducts('unisex')" class="filter-btn px-4 py-2 rounded-full text-xs md:text-sm border border-white/15 bg-white/[0.03] hover:border-[#D4AF37] transition" data-filter="unisex" data-i18n="filter_unisex">للجنسين</button>
                 </div>
             </div>
 
-            <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- Search & Sort Bar -->
+            <div class="glass-panel rounded-2xl p-3.5 mb-10 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+                <div class="relative flex-grow">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-zinc-400 absolute top-1/2 -translate-y-1/2 right-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input id="product-search-input" type="text" oninput="handleCatalogSearchOrSort()" placeholder="ابحث باسم العطر أو النوتات (مثال: فانيليا، عود، برغموت)..." class="w-full bg-black/50 border border-white/10 focus:border-[#D4AF37] rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none transition">
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-xs text-zinc-400 hidden md:inline" data-i18n="sort_lbl">ترتيب:</span>
+                    <select id="product-sort-select" onchange="handleCatalogSearchOrSort()" class="bg-black/60 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3.5 py-2.5 text-xs md:text-sm text-zinc-200 outline-none cursor-pointer">
+                        <option value="featured" data-i18n="sort_featured">المختارة</option>
+                        <option value="price_asc" data-i18n="sort_price_asc">السعر: من الأقل للأعلى</option>
+                        <option value="price_desc" data-i18n="sort_price_desc">السعر: من الأعلى للأقل</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Products Grid -->
+            <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
             </div>
         </section>
+
+        <!-- INTERACTIVE SCENT FINDER ("اكتشف عطرك المثالي") -->
+        <section id="scent-finder-section" class="max-w-7xl mx-auto px-4 md:px-10 py-10">
+            <div class="rounded-3xl glass-panel border border-[#D4AF37]/25 p-6 md:p-10 relative overflow-hidden">
+                <div class="hero-orb w-72 h-72 -top-24 -left-24 absolute pointer-events-none"></div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+                    <div class="lg:col-span-6 space-y-5">
+                        <span class="text-xs uppercase tracking-[0.24em] gold-text font-semibold" data-i18n="finder_eyebrow">مستشار العطور الذكي</span>
+                        <h3 class="text-2xl md:text-3xl font-bold text-white" data-i18n="finder_title">محتار تختار إيه؟ خلّينا نرشّح لك</h3>
+                        <p class="text-sm text-zinc-400" data-i18n="finder_sub">اختر الطابع العطري اللي تحبه والفئة المناسبة، وهنطلع لك أنسب ترشيح من مجموعة MARIO فوراً.</p>
+
+                        <div>
+                            <p class="text-xs text-zinc-300 font-semibold mb-2.5" data-i18n="finder_vibe_lbl">1. الطابع المفضل:</p>
+                            <div class="flex flex-wrap gap-2" id="finder-vibe-group">
+                                <button type="button" onclick="setFinderPref('vibe', 'warm')" data-vibe="warm" class="finder-vibe-btn active px-3.5 py-2 rounded-xl text-xs font-semibold border border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37] transition" data-i18n="vibe_warm">🔥 دافئ وجذاب (فانيليا/عنبر)</button>
+                                <button type="button" onclick="setFinderPref('vibe', 'fresh')" data-vibe="fresh" class="finder-vibe-btn px-3.5 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50 transition" data-i18n="vibe_fresh">🌊 منعش ونقي (حمضيات/أعشاب)</button>
+                                <button type="button" onclick="setFinderPref('vibe', 'sweet')" data-vibe="sweet" class="finder-vibe-btn px-3.5 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50 transition" data-i18n="vibe_sweet">🍓 سويت وناعم (فواكه/زهور)</button>
+                                <button type="button" onclick="setFinderPref('vibe', 'woody')" data-vibe="woody" class="finder-vibe-btn px-3.5 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50 transition" data-i18n="vibe_woody">🪵 خشبي وفخم (عود/تبغ)</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <p class="text-xs text-zinc-300 font-semibold mb-2.5" data-i18n="finder_cat_lbl">2. الفئة:</p>
+                            <div class="flex flex-wrap gap-2" id="finder-cat-group">
+                                <button type="button" onclick="setFinderPref('category', 'all')" data-fcat="all" class="finder-cat-btn active px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37] transition" data-i18n="filter_all">الكل</button>
+                                <button type="button" onclick="setFinderPref('category', 'men')" data-fcat="men" class="finder-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50 transition" data-i18n="filter_men">رجالي</button>
+                                <button type="button" onclick="setFinderPref('category', 'women')" data-fcat="women" class="finder-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50 transition" data-i18n="filter_women">حريمي</button>
+                                <button type="button" onclick="setFinderPref('category', 'unisex')" data-fcat="unisex" class="finder-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50 transition" data-i18n="filter_unisex">للجنسين</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Recommendation Result -->
+                    <div class="lg:col-span-6">
+                        <div id="scent-finder-result" class="bg-black/60 border border-white/10 rounded-2xl p-5 md:p-6">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- WHY MARIO (BRAND PILLARS) -->
+        <section id="why-mario-section" class="max-w-7xl mx-auto px-4 md:px-10 py-16">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <span class="text-xs uppercase tracking-[0.25em] gold-text font-semibold block mb-2" data-i18n="craft_eyebrow">معايير الفخامة</span>
+                <h3 class="text-2xl md:text-3xl font-bold text-white" data-i18n="craft_title">لماذا يختار عشاق العطور MARIO؟</h3>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="luxury-card rounded-2xl p-6">
+                    <div class="w-11 h-11 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center justify-center gold-text mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                    </div>
+                    <h4 class="font-bold text-base text-white mb-2" data-i18n="pillar_1_t">زيوت فرنسية أصلية</h4>
+                    <p class="text-xs text-zinc-400 leading-relaxed" data-i18n="pillar_1_d">تركيبات معتقة بدقة تمنحك نقاء الرائحة وتطور النوتات على مدار اليوم.</p>
+                </div>
+
+                <div class="luxury-card rounded-2xl p-6">
+                    <div class="w-11 h-11 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center justify-center gold-text mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <h4 class="font-bold text-base text-white mb-2" data-i18n="pillar_2_t">ثبات وفوحان قوي</h4>
+                    <p class="text-xs text-zinc-400 leading-relaxed" data-i18n="pillar_2_d">تركيز عالي يضمن لك بقاء الأثر العطري على الملابس لساعات طويلة.</p>
+                </div>
+
+                <div class="luxury-card rounded-2xl p-6">
+                    <div class="w-11 h-11 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center justify-center gold-text mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                        </svg>
+                    </div>
+                    <h4 class="font-bold text-base text-white mb-2" data-i18n="pillar_3_t">شحن سريع وآمن</h4>
+                    <p class="text-xs text-zinc-400 leading-relaxed" data-i18n="pillar_3_d">تغليف محكم يليق بهداياك ويحمي الزجاجات حتى باب منزلك في أي محافظة.</p>
+                </div>
+
+                <div class="luxury-card rounded-2xl p-6">
+                    <div class="w-11 h-11 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center justify-center gold-text mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                    </div>
+                    <h4 class="font-bold text-base text-white mb-2" data-i18n="pillar_4_t">دفع مرن ومضمون</h4>
+                    <p class="text-xs text-zinc-400 leading-relaxed" data-i18n="pillar_4_d">ادفع عند الاستلام أو عبر فودافون وأورنج كاش مع تأكيد فوري عبر واتساب.</p>
+                </div>
+            </div>
+        </section>
+
     </main>
 
     <!-- ADMIN & OWNER DASHBOARD VIEW (PROTECTED) -->
     <section id="admin-view" class="hidden max-w-7xl mx-auto w-full py-10 px-4 md:px-10 flex-grow">
-        <div class="flex flex-wrap justify-between items-center mb-8 border-b border-zinc-800 pb-4 gap-4">
+        <!-- Dashboard Header -->
+        <div class="flex flex-wrap justify-between items-center mb-6 border-b border-white/10 pb-5 gap-4">
             <div>
-                <h1 class="text-2xl md:text-3xl font-bold gold-text flex items-center gap-2">
+                <h1 class="text-2xl md:text-3xl font-bold gold-text flex items-center gap-2.5">
                     <span>👑</span>
                     <span data-i18n="admin_title">لوحة تحكم المالك (Owner Dashboard)</span>
                 </h1>
-                <p class="text-zinc-400 text-sm" data-i18n="admin_sub">إدارة العطور والأسعار والطلبات ومزامنتها سحابياً للزوار (هوية البراند محمية وثابتة)</p>
+                <p class="text-zinc-400 text-xs md:text-sm mt-1" data-i18n="admin_sub">إدارة العطور والأسعار والطلبات ومزامنتها سحابياً للزوار (هوية البراند محمية وثابتة)</p>
             </div>
             <div class="flex gap-2 flex-wrap items-center">
-                <button onclick="exportBackup()" class="text-xs bg-emerald-900/50 text-emerald-300 border border-emerald-700 px-3 py-2 rounded-lg hover:bg-emerald-900 transition">
+                <button onclick="exportBackup()" class="text-xs bg-emerald-950/60 text-emerald-300 border border-emerald-700/70 px-3.5 py-2 rounded-xl hover:bg-emerald-900/70 transition">
                     💾 حفظ نسخة احتياطية
                 </button>
-                <label class="cursor-pointer text-xs bg-amber-900/50 text-amber-300 border border-amber-700 px-3 py-2 rounded-lg hover:bg-amber-900 transition flex items-center gap-1">
+                <label class="cursor-pointer text-xs bg-amber-950/60 text-amber-300 border border-amber-700/70 px-3.5 py-2 rounded-xl hover:bg-amber-900/70 transition flex items-center gap-1">
                     <span>📥</span>
                     <span>استيراد ملف منتجات (JSON)</span>
                     <input type="file" id="import-backup-file" accept=".json" onchange="importBackup(event)" class="hidden">
                 </label>
-                <button onclick="copyProductsCode()" class="text-xs bg-zinc-800 text-zinc-300 border border-zinc-700 px-3 py-2 rounded-lg hover:bg-zinc-700 transition flex items-center gap-1">
+                <button onclick="copyProductsCode()" class="text-xs bg-white/5 text-zinc-300 border border-white/10 px-3.5 py-2 rounded-xl hover:bg-white/10 transition flex items-center gap-1">
                     <span>📋</span>
                     <span>نسخ كود المنتجات</span>
                 </button>
-                <button onclick="switchView('store')" class="text-sm border border-zinc-700 px-4 py-2 rounded-lg hover:bg-zinc-800" data-i18n="back_store">العودة للمتجر ←</button>
-                <button onclick="adminLogout()" class="text-sm bg-red-950/60 text-red-400 border border-red-800/80 px-4 py-2 rounded-lg hover:bg-red-900/80 transition flex items-center gap-1.5">
+                <button onclick="switchView('store')" class="text-xs md:text-sm border border-white/15 px-4 py-2 rounded-xl hover:bg-white/5 transition" data-i18n="back_store">العودة للمتجر ←</button>
+                <button onclick="adminLogout()" class="text-xs md:text-sm bg-red-950/60 text-red-400 border border-red-800/80 px-4 py-2 rounded-xl hover:bg-red-900/80 transition flex items-center gap-1.5">
                     <span>🚪</span>
                     <span data-i18n="btn_logout">تسجيل الخروج</span>
                 </button>
             </div>
         </div>
 
-        <!-- CLOUD SYNC ACTIVATION PANEL (PRE-CONFIGURED & LIVE FOR ALL VISITORS) -->
-        <div class="mb-8 p-5 rounded-2xl bg-gradient-to-l from-zinc-900 to-[#181818] border border-[#D4AF37]/50 shadow-xl">
-            <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
-                <div class="flex items-center gap-2.5">
-                    <span class="text-2xl">☁️</span>
-                    <div>
-                        <h3 class="font-bold text-base gold-text">المزامنة السحابية الحية (مرتبطة تلقائياً بقاعدة بيانات my-amario)</h3>
-                        <p class="text-xs text-zinc-400">أي عطر أو سعر تعدله يظهر لكل الزبائن على هواتفهم في نفس اللحظة تلقائياً.</p>
-                    </div>
-                </div>
-                <span id="cloud-sync-status" class="text-xs px-3 py-1 rounded-full border border-emerald-600 bg-emerald-950/60 text-emerald-300 flex items-center gap-1.5">
-                    <span>🟢</span> <span>متصل بالسحابة (يظهر للزوار فوراً)</span>
-                </span>
-            </div>
-
-            <div class="flex flex-col sm:flex-row gap-2.5 mt-3">
-                <input id="cloud-endpoint-input" type="url" dir="ltr" value="https://my-amario-default-rtdb.europe-west1.firebasedatabase.app/mario_store_data.json" class="flex-grow bg-black border border-zinc-700 focus:border-[#D4AF37] rounded-xl px-4 py-2.5 text-xs font-mono text-emerald-300 outline-none">
-                <button type="button" onclick="saveCloudEndpoint()" class="gold-bg text-black font-bold text-xs px-5 py-2.5 rounded-xl hover:opacity-90 transition whitespace-nowrap">
-                    🔗 حفظ وتفعيل المزامنة
-                </button>
-                <button type="button" onclick="pushStoreDataToCloud(true)" class="bg-emerald-900/60 hover:bg-emerald-800/80 text-emerald-200 border border-emerald-700 font-bold text-xs px-4 py-2.5 rounded-xl transition whitespace-nowrap">
-                    ⬆️ رفع التعديلات الآن
-                </button>
-                <button type="button" onclick="fetchStoreDataFromCloud(true)" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 font-bold text-xs px-4 py-2.5 rounded-xl transition whitespace-nowrap">
-                    ⬇️ تحديث من السحابة
-                </button>
-            </div>
+        <!-- Admin Quick Section Filter Tabs -->
+        <div class="flex flex-wrap gap-2 mb-7">
+            <button type="button" onclick="setAdminTab('all')" data-admintab="all" class="admin-tab-btn active text-xs md:text-sm px-4 py-2 rounded-xl border border-white/10 bg-white/[0.03] text-zinc-300 transition">عرض شامل</button>
+            <button type="button" onclick="setAdminTab('products')" data-admintab="products" class="admin-tab-btn text-xs md:text-sm px-4 py-2 rounded-xl border border-white/10 bg-white/[0.03] text-zinc-300 transition">العطور والمخزون</button>
+            <button type="button" onclick="setAdminTab('orders')" data-admintab="orders" class="admin-tab-btn text-xs md:text-sm px-4 py-2 rounded-xl border border-white/10 bg-white/[0.03] text-zinc-300 transition">الطلبات الواردة</button>
+            <button type="button" onclick="setAdminTab('settings')" data-admintab="settings" class="admin-tab-btn text-xs md:text-sm px-4 py-2 rounded-xl border border-white/10 bg-white/[0.03] text-zinc-300 transition">الإعدادات والسحابة</button>
         </div>
 
-        <!-- Connected Number Active Badge -->
-        <div class="mb-8 p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/50 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <span class="text-2xl">✅</span>
-                <div>
-                    <h4 class="font-bold text-emerald-300 text-sm">رقم واتساب المالك متصل ونشط:</h4>
-                    <p class="text-zinc-300 text-xs mt-0.5">تتحول عليه خدمة العملاء وتصلك عليه كافة الطلبات والفواتير: <span class="font-mono text-emerald-200 font-bold tracking-wider">01284955769</span> (+201284955769)</p>
+        <!-- CLOUD SYNC & WHATSAPP GROUP (overview/settings) -->
+        <div id="admin-sec-cloud" class="space-y-6 mb-8">
+            <div class="p-5 md:p-6 rounded-2xl glass-panel border border-[#D4AF37]/40 shadow-xl">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-2xl">☁️</span>
+                        <div>
+                            <h3 class="font-bold text-base gold-text">المزامنة السحابية الحية (مرتبطة تلقائياً بقاعدة بيانات my-amario)</h3>
+                            <p class="text-xs text-zinc-400">أي عطر أو سعر تعدله يظهر لكل الزبائن على هواتفهم في نفس اللحظة تلقائياً.</p>
+                        </div>
+                    </div>
+                    <span id="cloud-sync-status" class="text-xs px-3 py-1 rounded-full border border-emerald-600 bg-emerald-950/60 text-emerald-300 flex items-center gap-1.5">
+                        <span>🟢</span> <span>متصل بالسحابة (يظهر للزوار فوراً)</span>
+                    </span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5 mt-3">
+                    <input id="cloud-endpoint-input" type="url" dir="ltr" value="https://my-amario-default-rtdb.europe-west1.firebasedatabase.app/mario_store_data.json" class="flex-grow bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-xl px-4 py-2.5 text-xs font-mono text-emerald-300 outline-none">
+                    <button type="button" onclick="saveCloudEndpoint()" class="gold-bg text-black font-bold text-xs px-5 py-2.5 rounded-xl hover:opacity-90 transition whitespace-nowrap">
+                        🔗 حفظ وتفعيل المزامنة
+                    </button>
+                    <button type="button" onclick="pushStoreDataToCloud(true)" class="bg-emerald-900/60 hover:bg-emerald-800/80 text-emerald-200 border border-emerald-700 font-bold text-xs px-4 py-2.5 rounded-xl transition whitespace-nowrap">
+                        ⬆️ رفع التعديلات الآن
+                    </button>
+                    <button type="button" onclick="fetchStoreDataFromCloud(true)" class="bg-white/5 hover:bg-white/10 text-zinc-200 border border-white/10 font-bold text-xs px-4 py-2.5 rounded-xl transition whitespace-nowrap">
+                        ⬇️ تحديث من السحابة
+                    </button>
                 </div>
             </div>
-            <span class="hidden sm:inline-block bg-emerald-900/60 text-emerald-300 text-xs px-3 py-1 rounded-full border border-emerald-600">نشط الآن</span>
+
+            <!-- Connected Number Active Badge -->
+            <div class="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/40 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl">✅</span>
+                    <div>
+                        <h4 class="font-bold text-emerald-300 text-sm">رقم واتساب المالك متصل ونشط:</h4>
+                        <p class="text-zinc-300 text-xs mt-0.5">تتحول عليه خدمة العملاء وتصلك عليه كافة الطلبات والفواتير: <span id="admin-active-wa-display" class="font-mono text-emerald-200 font-bold tracking-wider">01284955769</span></p>
+                    </div>
+                </div>
+                <span class="hidden sm:inline-block bg-emerald-900/60 text-emerald-300 text-xs px-3 py-1 rounded-full border border-emerald-600">نشط الآن</span>
+            </div>
         </div>
 
         <!-- Stats -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-10">
-            <div class="bg-[#1A1A1A] p-6 rounded-2xl border border-zinc-800">
-                <span class="text-zinc-400 text-sm" data-i18n="stat_sales">إجمالي المبيعات</span>
+        <div id="admin-sec-stats" class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+            <div class="luxury-card p-6 rounded-2xl">
+                <span class="text-zinc-400 text-xs uppercase tracking-wider" data-i18n="stat_sales">إجمالي المبيعات</span>
                 <p id="stat-total-sales" class="text-3xl font-bold gold-text mt-2">0 EGP</p>
             </div>
-            <div class="bg-[#1A1A1A] p-6 rounded-2xl border border-zinc-800">
-                <span class="text-zinc-400 text-sm" data-i18n="stat_orders">عدد الطلبات</span>
+            <div class="luxury-card p-6 rounded-2xl">
+                <span class="text-zinc-400 text-xs uppercase tracking-wider" data-i18n="stat_orders">عدد الطلبات</span>
                 <p id="stat-total-orders" class="text-3xl font-bold text-white mt-2">0</p>
             </div>
-            <div class="bg-[#1A1A1A] p-6 rounded-2xl border border-zinc-800">
-                <span class="text-zinc-400 text-sm" data-i18n="stat_stock">إجمالي الزجاجات بالمخزن</span>
+            <div class="luxury-card p-6 rounded-2xl">
+                <span class="text-zinc-400 text-xs uppercase tracking-wider" data-i18n="stat_stock">إجمالي الزجاجات بالمخزن</span>
                 <p id="stat-total-stock" class="text-3xl font-bold text-emerald-400 mt-2">0</p>
             </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <!-- Store Settings (Locked Brand Identity fields removed completely) -->
-            <div class="bg-[#1A1A1A] p-6 rounded-2xl border border-zinc-800 flex flex-col justify-between">
+            <!-- Store Settings -->
+            <div id="admin-sec-settings" class="luxury-card p-6 rounded-2xl flex flex-col justify-between">
                 <div>
                     <h3 class="text-lg font-bold mb-2 flex items-center gap-2">
                         <span>⚙️</span> <span data-i18n="ui_customizer_title">إعدادات المتجر، الواتساب والمحفظة</span>
                     </h3>
-                    <p class="text-xs text-zinc-400 mb-4 bg-zinc-900/80 border border-zinc-800 px-3 py-2 rounded-lg">
+                    <p class="text-xs text-zinc-400 mb-4 bg-black/50 border border-white/10 px-3 py-2 rounded-lg">
                         🔒 اسم البراند (MARIO)، الشعار، عنوان البنر، زر التسوق، عنوان قسم العطور، ونص أسفل الصفحة ثابتة ومحمية ضد التعديل.
                     </p>
                     <div class="space-y-3.5">
                         <div>
                             <label class="block text-xs text-zinc-400 mb-1">الوصف أسفل العنوان الرئيسي</label>
-                            <textarea id="edit-hero-sub" rows="2" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm"></textarea>
+                            <textarea id="edit-hero-sub" rows="2" class="w-full bg-black/60 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2 text-sm outline-none"></textarea>
                         </div>
 
-                        <div class="p-3 bg-zinc-900/80 rounded-xl border border-zinc-800 space-y-2">
+                        <div class="p-3 bg-black/40 rounded-xl border border-white/10 space-y-2">
                             <span class="block text-xs text-amber-300 font-bold">✨ إعدادات الاقتراح الذكي داخل السلة</span>
                             <div class="grid grid-cols-3 gap-2">
-                                <input id="edit-upsell-name" type="text" placeholder="اسم العينة المقترحة" class="col-span-2 bg-black border border-zinc-700 rounded-lg px-3 py-1.5 text-xs">
-                                <input id="edit-upsell-price" type="number" placeholder="السعر EGP" class="bg-black border border-zinc-700 rounded-lg px-3 py-1.5 text-xs">
+                                <input id="edit-upsell-name" type="text" placeholder="اسم العينة المقترحة" class="col-span-2 bg-black border border-white/10 rounded-lg px-3 py-1.5 text-xs outline-none focus:border-[#D4AF37]">
+                                <input id="edit-upsell-price" type="number" placeholder="السعر EGP" class="bg-black border border-white/10 rounded-lg px-3 py-1.5 text-xs outline-none focus:border-[#D4AF37]">
                             </div>
                         </div>
 
-                        <div class="p-3 bg-zinc-900/90 rounded-xl border border-[#D4AF37]/40 space-y-2">
+                        <div class="p-3 bg-black/50 rounded-xl border border-[#D4AF37]/30 space-y-2">
                             <label class="block text-xs text-amber-300 font-bold" data-i18n="lbl_owner_whatsapp">📱 رقم واتساب المالك لاستقبال الطلبات وخدمة العملاء</label>
-                            <input id="edit-owner-whatsapp" type="text" value="01284955769" placeholder="01284955769" class="w-full bg-black border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-emerald-400 font-bold focus:border-[#D4AF37] outline-none">
+                            <input id="edit-owner-whatsapp" type="text" value="01284955769" placeholder="01284955769" class="w-full bg-black border border-white/10 rounded-lg px-3 py-2 text-sm font-mono text-emerald-400 font-bold focus:border-[#D4AF37] outline-none">
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs text-zinc-400 mb-1" data-i18n="lbl_vf_wallet">رقم محفظة الكاش</label>
-                                <input id="edit-vf-wallet" type="text" value="01284955769" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono">
+                                <input id="edit-vf-wallet" type="text" value="01284955769" class="w-full bg-black/60 border border-white/10 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-[#D4AF37]">
                             </div>
                             <div>
                                 <label class="block text-xs text-zinc-400 mb-1" data-i18n="lbl_owner_pass">كلمة مرور المالك</label>
-                                <input id="edit-owner-pass" type="text" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono">
+                                <input id="edit-owner-pass" type="text" class="w-full bg-black/60 border border-white/10 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-[#D4AF37]">
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-xs text-zinc-400 mb-1" data-i18n="lbl_accent_color">لون هوية البراند (Accent Color)</label>
+                            <label class="block text-xs text-zinc-400 mb-1.5" data-i18n="lbl_accent_color">لون هوية البراند (Accent Color)</label>
                             <div class="flex gap-3 mt-1">
-                                <button type="button" onclick="changeThemeColor('#D4AF37')" class="w-8 h-8 rounded-full bg-[#D4AF37] border-2 border-white"></button>
-                                <button type="button" onclick="changeThemeColor('#E5E5E5')" class="w-8 h-8 rounded-full bg-[#E5E5E5] border border-zinc-600"></button>
-                                <button type="button" onclick="changeThemeColor('#C084FC')" class="w-8 h-8 rounded-full bg-[#C084FC] border border-zinc-600"></button>
-                                <button type="button" onclick="changeThemeColor('#34D399')" class="w-8 h-8 rounded-full bg-[#34D399] border border-zinc-600"></button>
-                                <button type="button" onclick="changeThemeColor('#F87171')" class="w-8 h-8 rounded-full bg-[#F87171] border border-zinc-600"></button>
+                                <button type="button" onclick="changeThemeColor('#D4AF37')" title="Royal Gold" class="w-8 h-8 rounded-full bg-[#D4AF37] border-2 border-white shadow"></button>
+                                <button type="button" onclick="changeThemeColor('#E5E5E5')" title="Platinum Silver" class="w-8 h-8 rounded-full bg-[#E5E5E5] border border-zinc-600"></button>
+                                <button type="button" onclick="changeThemeColor('#C084FC')" title="Amethyst" class="w-8 h-8 rounded-full bg-[#C084FC] border border-zinc-600"></button>
+                                <button type="button" onclick="changeThemeColor('#34D399')" title="Emerald" class="w-8 h-8 rounded-full bg-[#34D399] border border-zinc-600"></button>
+                                <button type="button" onclick="changeThemeColor('#F87171')" title="Ruby Rose" class="w-8 h-8 rounded-full bg-[#F87171] border border-zinc-600"></button>
                             </div>
                         </div>
                     </div>
                 </div>
-                <button type="button" onclick="saveStoreSettings()" class="w-full mt-4 gold-bg text-black font-bold text-sm px-5 py-3 rounded-xl hover:opacity-90 transition shadow-md" data-i18n="btn_save_ui">حفظ ونشر الإعدادات</button>
+                <button type="button" onclick="saveStoreSettings()" class="btn-luxury w-full mt-5 gold-bg text-black font-bold text-sm px-5 py-3 rounded-xl shadow-md" data-i18n="btn_save_ui">حفظ ونشر الإعدادات</button>
             </div>
 
             <!-- Add / Edit Perfume Form -->
-            <div class="bg-[#1A1A1A] p-6 rounded-2xl border border-zinc-800">
+            <div id="admin-sec-product-form" class="luxury-card p-6 rounded-2xl">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-lg font-bold flex items-center gap-2">
                         <span>🧴</span> <span id="product-form-heading" data-i18n="add_product_title">إضافة عطر جديد للمتجر</span>
@@ -232,43 +493,47 @@
                 </div>
                 <form id="product-form" onsubmit="saveProduct(event)" class="space-y-3">
                     <input type="hidden" id="edit-prod-id">
-                    <div class="grid grid-cols-2 gap-3">
-                        <input id="new-name-ar" required placeholder="اسم العطر (عربي)" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
-                        <input id="new-name-en" required placeholder="Perfume Name (EN)" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input id="new-name-ar" required placeholder="اسم العطر (عربي)" class="bg-black/60 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2 text-sm outline-none">
+                        <input id="new-name-en" required placeholder="Perfume Name (EN)" class="bg-black/60 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2 text-sm outline-none">
                     </div>
                     <div class="grid grid-cols-3 gap-3">
-                        <input id="new-price" type="number" required placeholder="السعر (EGP)" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
-                        <input id="new-stock" type="number" required placeholder="الكمية" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
-                        <select id="new-cat" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
+                        <input id="new-price" type="number" min="0" required placeholder="السعر (EGP)" class="bg-black/60 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2 text-sm outline-none">
+                        <input id="new-stock" type="number" min="0" required placeholder="الكمية" class="bg-black/60 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2 text-sm outline-none">
+                        <select id="new-cat" class="bg-black/60 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2 text-sm outline-none">
                             <option value="men">رجالي / Men</option>
                             <option value="women">حريمي / Women</option>
                             <option value="unisex">للجنسين / Unisex</option>
                         </select>
                     </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <input id="new-size" placeholder="الحجم والتركيز (مثال: 100ml EDP)" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
-                        <input id="new-image-file" type="file" accept="image/*" class="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1.5 text-xs text-zinc-400">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                        <input id="new-size" placeholder="الحجم والتركيز (مثال: 100ml EDP)" class="bg-black/60 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2 text-sm outline-none">
+                        <input id="new-image-file" type="file" accept="image/*" onchange="previewProductImage(event)" class="bg-black/60 border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-zinc-400">
                     </div>
-                    <input id="new-notes-ar" required placeholder="النوتات العطرية بالعربي (مثال: برغموت، عنبر، عود)" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
-                    <input id="new-notes-en" placeholder="Notes in English (e.g., Bergamot, Amber, Oud)" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
-                    <button type="submit" id="save-prod-btn" class="w-full gold-bg text-black font-bold text-sm py-3 rounded-xl hover:opacity-90 transition" data-i18n="btn_add_perfume">إضافة العطر</button>
+                    <div id="new-image-preview-wrap" class="hidden items-center gap-3 p-2.5 rounded-xl bg-black/50 border border-white/10">
+                        <img id="new-image-preview" src="" alt="Preview" class="w-12 h-12 object-cover rounded-lg border border-white/15">
+                        <span class="text-xs text-zinc-400">معاينة صورة العطر المختارة</span>
+                    </div>
+                    <input id="new-notes-ar" required placeholder="النوتات العطرية بالعربي (مثال: الافتتاحية: برغموت، القلب: عنبر، القاعدة: عود)" class="w-full bg-black/60 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2 text-sm outline-none">
+                    <input id="new-notes-en" placeholder="Notes in English (e.g., Top: Bergamot, Heart: Amber, Base: Oud)" class="w-full bg-black/60 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2 text-sm outline-none">
+                    <button type="submit" id="save-prod-btn" class="btn-luxury w-full gold-bg text-black font-bold text-sm py-3 rounded-xl" data-i18n="btn_add_perfume">إضافة العطر</button>
                 </form>
             </div>
         </div>
 
-        <!-- Manage Existing Products (Direct Inline Price/Stock Edit + Full Edit/Delete) -->
-        <div class="mt-8 bg-[#1A1A1A] p-6 rounded-2xl border border-zinc-800 overflow-x-auto">
+        <!-- Manage Existing Products -->
+        <div id="admin-sec-products-table" class="mt-8 luxury-card p-6 rounded-2xl overflow-x-auto">
             <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
                 <div>
                     <h3 class="text-lg font-bold">إدارة العطور الحالية (تعديل السعر والكمية مباشرة بدون كود)</h3>
                     <p class="text-xs text-zinc-400 mt-0.5">💡 يمكنك تغيير أي سعر أو كمية مباشرة من الخانات بالجدول وسيتم الحفظ والمزامنة تلقائياً.</p>
                 </div>
-                <button onclick="clearDemoProducts()" class="text-xs text-red-400 border border-red-900/60 bg-red-950/30 px-3 py-1.5 rounded-lg hover:bg-red-900/40 transition">
+                <button onclick="clearDemoProducts()" class="text-xs text-red-400 border border-red-900/60 bg-red-950/30 px-3 py-1.5 rounded-xl hover:bg-red-900/40 transition">
                     🗑️ مسح كل العطور الافتراضية للبدء من الصفر
                 </button>
             </div>
             <table class="w-full text-sm text-right">
-                <thead class="text-zinc-400 border-b border-zinc-800">
+                <thead class="text-zinc-400 border-b border-white/10">
                     <tr>
                         <th class="pb-3">العطر</th>
                         <th class="pb-3">التصنيف</th>
@@ -277,31 +542,41 @@
                         <th class="pb-3">تحكم</th>
                     </tr>
                 </thead>
-                <tbody id="admin-products-table" class="divide-y divide-zinc-800">
+                <tbody id="admin-products-table" class="divide-y divide-white/5">
                 </tbody>
             </table>
         </div>
 
         <!-- Recent Orders Table -->
-        <div class="mt-8 bg-[#1A1A1A] p-6 rounded-2xl border border-zinc-800 overflow-x-auto">
+        <div id="admin-sec-orders" class="mt-8 luxury-card p-6 rounded-2xl overflow-x-auto">
             <div class="flex flex-wrap justify-between items-center mb-4 gap-3">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                     <h3 class="text-lg font-bold flex items-center gap-2">
                         <span>📋</span>
                         <span data-i18n="orders_list_title">الطلبات الواردة من الزبائن (خانة المالك)</span>
                     </h3>
-                    <span class="text-xs text-emerald-400 bg-zinc-900 px-3 py-1 rounded-lg border border-zinc-800 font-semibold hidden md:inline-block">
+                    <span id="admin-orders-wa-badge" class="text-xs text-emerald-400 bg-black/50 px-3 py-1 rounded-lg border border-white/10 font-semibold hidden md:inline-block">
                         تصلك أيضاً على واتسابك: 01284955769
                     </span>
                 </div>
-                
-                <button onclick="clearAllOrders()" class="text-xs text-red-400 border border-red-900/70 bg-red-950/40 px-3 py-1.5 rounded-lg hover:bg-red-900/60 transition flex items-center gap-1.5 shadow-sm">
-                    <span>🗑️</span>
-                    <span>مسح جميع الطلبات</span>
-                </button>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <select id="admin-order-filter" onchange="renderAdmin()" class="bg-black/60 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-zinc-200 outline-none">
+                        <option value="all">جميع الحالات</option>
+                        <option value="جديد (قيد المراجعة)">جديد (قيد المراجعة)</option>
+                        <option value="تم التأكيد">تم التأكيد</option>
+                        <option value="جاري الشحن">جاري الشحن</option>
+                        <option value="تم التسليم">تم التسليم</option>
+                        <option value="ملغي">ملغي</option>
+                    </select>
+                    <button onclick="clearAllOrders()" class="text-xs text-red-400 border border-red-900/70 bg-red-950/40 px-3 py-1.5 rounded-xl hover:bg-red-900/60 transition flex items-center gap-1.5 shadow-sm">
+                        <span>🗑️</span>
+                        <span>مسح جميع الطلبات</span>
+                    </button>
+                </div>
             </div>
             <table class="w-full text-sm text-right">
-                <thead class="text-zinc-400 border-b border-zinc-800">
+                <thead class="text-zinc-400 border-b border-white/10">
                     <tr>
                         <th class="pb-3">رقم الطلب والتاريخ</th>
                         <th class="pb-3">العميل</th>
@@ -313,31 +588,56 @@
                         <th class="pb-3 text-center">إجراءات وتحكم</th>
                     </tr>
                 </thead>
-                <tbody id="orders-table-body" class="divide-y divide-zinc-800">
+                <tbody id="orders-table-body" class="divide-y divide-white/5">
                 </tbody>
             </table>
         </div>
     </section>
 
+    <!-- PRODUCT DETAIL / OLFACTORY PYRAMID MODAL -->
+    <div id="product-detail-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4" onclick="if(event.target === this) closeProductDetail()">
+        <div class="bg-[#121217] border border-[#D4AF37]/35 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl relative animate-fade-up">
+            <button onclick="closeProductDetail()" aria-label="Close" class="absolute top-4 left-4 z-20 w-9 h-9 rounded-full bg-black/60 border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center text-xl transition">&times;</button>
+            <div id="product-detail-body" class="grid grid-cols-1 md:grid-cols-12">
+            </div>
+        </div>
+    </div>
+
+    <!-- ORDER SUCCESS MODAL -->
+    <div id="order-success-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4" onclick="if(event.target === this) closeOrderSuccessModal()">
+        <div class="bg-[#121217] border border-[#D4AF37]/45 rounded-3xl p-6 md:p-8 w-full max-w-md shadow-2xl text-center relative animate-fade-up">
+            <button onclick="closeOrderSuccessModal()" class="absolute top-4 left-4 text-zinc-400 hover:text-white text-xl">&times;</button>
+            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-emerald-950/60 border border-emerald-500/50 flex items-center justify-center text-3xl text-emerald-400">✓</div>
+            <h3 class="text-xl font-bold text-white mb-1" data-i18n="order_success_title">تم تسجيل طلبك بنجاح!</h3>
+            <p class="text-xs text-zinc-400 mb-4" id="order-success-id"></p>
+            <div id="order-success-summary" class="text-xs text-zinc-300 bg-black/50 border border-white/10 rounded-2xl p-4 text-start space-y-1.5 mb-5"></div>
+            <a id="order-success-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-luxury w-full bg-[#25D366] hover:bg-[#20bd5a] text-black font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 text-sm shadow-lg mb-2.5">
+                <span data-i18n="order_success_wa">إرسال الفاتورة الآن عبر واتساب</span>
+            </a>
+            <button type="button" onclick="closeOrderSuccessModal()" class="w-full py-2.5 text-xs text-zinc-400 hover:text-white transition" data-i18n="btn_continue_shopping">متابعة التسوق</button>
+        </div>
+    </div>
+
     <!-- OWNER AUTHENTICATION MODAL -->
-    <div id="admin-auth-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="bg-[#181818] border border-[#D4AF37]/50 rounded-2xl p-6 sm:p-8 w-full max-w-md shadow-2xl relative text-center">
+    <div id="admin-auth-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4" onclick="if(event.target === this) closeAdminAuth()">
+        <div class="bg-[#121217] border border-[#D4AF37]/45 rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl relative text-center animate-fade-up">
             <button onclick="closeAdminAuth()" class="absolute top-4 left-4 text-zinc-400 hover:text-white text-xl">&times;</button>
-            
-            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-zinc-900 border-2 border-[#D4AF37] flex items-center justify-center text-3xl shadow-lg shadow-[#D4AF37]/10">
+
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-black border border-[#D4AF37]/60 flex items-center justify-center text-3xl shadow-lg shadow-[#D4AF37]/10">
                 🔒
             </div>
-            
+
             <h3 class="text-xl font-bold mb-1 gold-text" data-i18n="auth_modal_title">منطقة خاصة بالمالك فقط</h3>
             <p class="text-zinc-400 text-xs mb-6" data-i18n="auth_modal_sub">يرجى إدخال كلمة مرور المالك للوصول إلى لوحة التحكم والتعديل على المتجر</p>
-            
+
             <form id="admin-auth-form" onsubmit="handleAdminLogin(event)" class="space-y-4">
-                <div>
-                    <input id="admin-pass-input" type="password" required placeholder="أدخل كلمة المرور / Password" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-center tracking-widest text-white focus:border-[#D4AF37] outline-none transition">
+                <div class="relative">
+                    <input id="admin-pass-input" type="password" required placeholder="أدخل كلمة المرور / Password" class="w-full bg-black/70 border border-white/15 rounded-xl px-11 py-3 text-sm text-center tracking-widest text-white focus:border-[#D4AF37] outline-none transition">
+                    <button type="button" onclick="toggleAuthPassVisibility()" class="absolute top-1/2 -translate-y-1/2 left-3 text-xs text-zinc-400 hover:text-white px-1.5 py-1" title="إظهار / إخفاء">👁️</button>
                     <p id="admin-auth-error" class="hidden text-xs text-red-400 mt-2 font-semibold"></p>
                 </div>
-                
-                <button type="submit" class="w-full gold-bg text-black font-bold py-3 rounded-xl hover:opacity-90 transition text-sm shadow-md" data-i18n="btn_login_admin">
+
+                <button type="submit" class="btn-luxury w-full gold-bg text-black font-bold py-3 rounded-xl text-sm shadow-md" data-i18n="btn_login_admin">
                     تسجيل الدخول كمالك
                 </button>
                 <button type="button" onclick="closeAdminAuth()" class="w-full text-zinc-400 text-xs hover:text-white py-1 transition" data-i18n="btn_cancel">
@@ -348,30 +648,33 @@
     </div>
 
     <!-- SMART CART DRAWER -->
-    <div id="cart-drawer" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm">
-        <div class="absolute top-0 bottom-0 left-0 w-full max-w-md bg-[#141414] border-r border-zinc-800 p-6 flex flex-col justify-between shadow-2xl overflow-y-auto" id="cart-panel">
+    <div id="cart-drawer" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm" onclick="if(event.target === this) toggleCart()">
+        <div class="absolute top-0 bottom-0 left-0 w-full max-w-md bg-[#0E0E13] border-r border-white/10 p-6 flex flex-col justify-between shadow-2xl overflow-y-auto" id="cart-panel">
             <div>
-                <div class="flex justify-between items-center border-b border-zinc-800 pb-4">
-                    <h3 class="text-xl font-bold gold-text" data-i18n="cart_title">سلة التسوق الذكية</h3>
-                    <button onclick="toggleCart()" class="text-zinc-400 hover:text-white text-2xl">&times;</button>
+                <div class="flex justify-between items-center border-b border-white/10 pb-4">
+                    <div>
+                        <h3 class="text-xl font-bold gold-text" data-i18n="cart_title">سلة التسوق الذكية</h3>
+                        <p class="text-[11px] text-zinc-500 mt-0.5" data-i18n="cart_sub">مراجعة طلبك وإتمام الدفع</p>
+                    </div>
+                    <button onclick="toggleCart()" class="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white flex items-center justify-center text-xl transition">&times;</button>
                 </div>
 
-                <div id="cart-items" class="mt-4 space-y-4 max-h-[30vh] overflow-y-auto pr-1">
+                <div id="cart-items" class="mt-4 space-y-3 max-h-[32vh] overflow-y-auto pr-1">
                 </div>
 
-                <div id="smart-upsell" class="hidden mt-4 p-3 rounded-xl bg-zinc-900/90 border border-[#D4AF37]/40">
-                    <p class="text-xs gold-text font-bold mb-1" data-i18n="smart_suggest_lbl">✨ اقتراح ذكي يكمل ذوقك:</p>
-                    <div class="flex justify-between items-center">
+                <div id="smart-upsell" class="hidden mt-4 p-3.5 rounded-2xl bg-gradient-to-l from-[#D4AF37]/10 to-black/60 border border-[#D4AF37]/40">
+                    <p class="text-xs gold-text font-bold mb-1.5" data-i18n="smart_suggest_lbl">✨ اقتراح ذكي يكمل ذوقك:</p>
+                    <div class="flex justify-between items-center gap-2">
                         <div>
-                            <p class="text-sm font-semibold" id="upsell-name">عينة استكشاف MARIO (15ml)</p>
-                            <p class="text-xs text-zinc-400"><span id="upsell-price-display">150 EGP</span> <span class="line-through text-zinc-600">250 EGP</span></p>
+                            <p class="text-sm font-semibold text-white" id="upsell-name">عينة استكشاف MARIO (15ml)</p>
+                            <p class="text-xs text-zinc-400"><span id="upsell-price-display" class="gold-text font-semibold">150 EGP</span> <span class="line-through text-zinc-600">250 EGP</span></p>
                         </div>
-                        <button onclick="addUpsellToCart()" class="text-xs gold-bg text-black font-bold px-3 py-1.5 rounded-lg" data-i18n="btn_add_short">+ أضف</button>
+                        <button type="button" onclick="addUpsellToCart()" class="text-xs gold-bg text-black font-bold px-3.5 py-2 rounded-xl hover:opacity-90 transition shrink-0" data-i18n="btn_add_short">+ أضف</button>
                     </div>
                 </div>
             </div>
 
-            <div class="border-t border-zinc-800 pt-4 mt-4">
+            <div class="border-t border-white/10 pt-4 mt-4">
                 <div class="flex justify-between text-lg font-bold mb-3">
                     <span data-i18n="total_lbl">الإجمالي:</span>
                     <span id="cart-total" class="gold-text">0 EGP</span>
@@ -380,7 +683,7 @@
                 <form id="checkout-form" onsubmit="submitOrder(event)" class="space-y-2.5">
                     <div>
                         <label class="block text-xs text-zinc-400 mb-1" data-i18n="lbl_payment_method">اختر طريقة الدفع:</label>
-                        <select id="payment-method" onchange="handlePaymentChange()" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
+                        <select id="payment-method" onchange="handlePaymentChange()" class="w-full bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2.5 text-sm outline-none">
                             <option value="cod">الدفع عند الاستلام (Cash on Delivery)</option>
                             <option value="vodafone_cash">الدفع كاش / فودافون / أورنج كاش</option>
                         </select>
@@ -390,39 +693,44 @@
                         <p class="text-xs text-red-200 font-semibold">
                             حول إجمالي المبلغ على محفظة الكاش: <span id="vf-wallet-display" class="font-mono text-white bg-red-900/70 px-2 py-0.5 rounded">01284955769</span>
                         </p>
-                        <input id="vf-sender-phone" placeholder="رقم المحفظة المحول منها (اختياري للتأكيد)" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs">
+                        <input id="vf-sender-phone" placeholder="رقم المحفظة المحول منها (اختياري للتأكيد)" class="w-full bg-black/70 border border-white/10 rounded-lg px-3 py-1.5 text-xs outline-none">
                     </div>
 
-                    <input id="cust-name" required placeholder="الاسم بالكامل / Full Name" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
-                    <input id="cust-phone" required placeholder="رقم الموبايل / Phone Number" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
-                    <input id="cust-address" required placeholder="المحافظة والعنوان بالتفصيل / Address" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
-                    
-                    <button type="submit" class="w-full gold-bg text-black font-bold py-3.5 rounded-xl hover:opacity-90 transition mt-2 flex items-center justify-center gap-2 text-sm shadow-lg">
+                    <input id="cust-name" required placeholder="الاسم بالكامل / Full Name" class="w-full bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2.5 text-sm outline-none">
+                    <input id="cust-phone" required placeholder="رقم الموبايل / Phone Number" class="w-full bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2.5 text-sm outline-none">
+                    <input id="cust-address" required placeholder="المحافظة والعنوان بالتفصيل / Address" class="w-full bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2.5 text-sm outline-none">
+
+                    <button type="submit" class="btn-luxury w-full gold-bg text-black font-bold py-3.5 rounded-xl mt-2 flex items-center justify-center gap-2 text-sm shadow-lg">
                         <span>🛍️</span>
                         <span data-i18n="btn_confirm_order">تأكيد الطلب وإرسال الفاتورة لواتساب المتجر</span>
                     </button>
-                    <p class="text-[11px] text-zinc-400 text-center mt-1">يتم تسجيل الطلب في لوحة تحكم المالك فوراً وتحويل الفاتورة مباشرة لواتساب 01284955769</p>
+                    <p class="text-[11px] text-zinc-500 text-center mt-1" id="checkout-wa-note">يتم تسجيل الطلب في لوحة تحكم المالك فوراً وتحويل الفاتورة مباشرة لواتساب 01284955769</p>
                 </form>
             </div>
         </div>
     </div>
 
+    <!-- TOAST NOTIFICATIONS CONTAINER -->
+    <div id="toast-container" class="fixed bottom-20 left-5 z-[70] flex flex-col gap-2.5 max-w-xs w-full pointer-events-none"></div>
+
     <!-- DIRECT WHATSAPP CUSTOMER SERVICE FLOATING BUTTON -->
     <div class="fixed bottom-5 right-5 z-40">
-        <a id="whatsapp-support-btn" href="https://api.whatsapp.com/send?phone=201284955769&text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%85%D8%AA%D8%AC%D8%B1%20MARIO%20%D9%84%D9%84%D8%B9%D8%B7%D9%88%D8%B1%D8%8C%20%D8%A3%D9%88%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%A8%D8%AE%D8%B5%D9%88%D8%B5%20%D8%A3%D8%AD%D8%AF%20%D8%A7%D9%84%D8%B9%D8%B7%D9%88%D8%B1%20%D9%88%D8%B7%D9%84%D8%A8%20%D8%A7%D9%84%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9." target="_blank" rel="noopener noreferrer" class="whatsapp-btn group flex items-center gap-2.5 bg-[#25D366] hover:bg-[#20bd5a] text-white px-4 py-3 rounded-full shadow-2xl transition duration-300 hover:scale-105 border-2 border-white/20">
-            <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+        <a id="whatsapp-support-btn" href="https://api.whatsapp.com/send?phone=201284955769&text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%85%D8%AA%D8%AC%D8%B1%20MARIO%20%D9%84%D9%84%D8%B9%D8%B7%D9%88%D8%B1%D8%8C%20%D8%A3%D9%88%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%A8%D8%AE%D8%B5%D9%88%D8%B5%20%D8%A3%D8%AD%D8%AF%20%D8%A7%D9%84%D8%B9%D8%B7%D9%88%D8%B1%20%D9%88%D8%B7%D9%84%D8%A8%20%D8%A7%D9%84%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9." target="_blank" rel="noopener noreferrer" class="whatsapp-btn group flex items-center gap-2.5 bg-[#25D366] hover:bg-[#20bd5a] text-white px-4 py-3 rounded-full shadow-2xl transition duration-300 hover:scale-105 border border-white/25">
+            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
                 <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.173.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.086s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.099.824zm-3.423-14.416c-6.627 0-12 5.373-12 12 0 2.159.57 4.184 1.564 5.946l-1.564 5.882 6.033-1.583c1.701.928 3.65 1.755 5.967 1.755 6.627 0 12-5.373 12-12 0-6.627-5.373-12-12-12z"/>
             </svg>
-            <span class="font-bold text-sm tracking-wide hidden sm:inline" data-i18n="chat_btn">خدمة العملاء (واتساب)</span>
+            <span class="font-bold text-xs md:text-sm tracking-wide hidden sm:inline" data-i18n="chat_btn">خدمة العملاء (واتساب)</span>
         </a>
     </div>
 
     <!-- Locked Footer with English-only Developer Signature -->
-    <footer class="border-t border-zinc-800/80 bg-black/60 py-8 px-4 text-center">
-        <p class="brand-font text-lg gold-text mb-1 tracking-widest">MARIO PERFUMES</p>
-        <p id="footer-sub-display" class="text-zinc-500 text-xs mb-3">© 2026 MARIO. All Rights Reserved. Cash on Delivery & Mobile Cash Available Across Egypt.</p>
-        <div dir="ltr" class="inline-block bg-zinc-900/90 border border-zinc-800 px-4 py-1.5 rounded-full text-xs text-zinc-300 tracking-wide">
-            Designed & Developed by <span class="gold-text font-bold">Eng. Mohamed Arafat</span>
+    <footer class="border-t border-white/10 bg-[#050507] py-10 px-4 text-center">
+        <div class="max-w-7xl mx-auto">
+            <p class="brand-font text-2xl gold-text mb-1.5 tracking-[0.28em] font-bold">MARIO PERFUMES</p>
+            <p id="footer-sub-display" class="text-zinc-500 text-xs mb-4">© 2026 MARIO. All Rights Reserved. Cash on Delivery & Mobile Cash Available Across Egypt.</p>
+            <div dir="ltr" class="inline-block bg-white/[0.03] border border-white/10 px-5 py-2 rounded-full text-xs text-zinc-300 tracking-wide">
+                Designed & Developed by <span class="gold-text font-bold">Eng. Mohamed Arafat</span>
+            </div>
         </div>
     </footer>
 

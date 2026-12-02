@@ -1,5 +1,12 @@
+// ==========================================
+// MARIO LUXURY PERFUMES - APPLICATION ENGINE
+// ==========================================
+
 // State Management
 let currentLang = 'ar';
+let currentFilter = 'all';
+let currentAdminTab = 'all';
+let finderPrefs = { vibe: 'warm', category: 'all' };
 let ownerPassword = localStorage.getItem('mario_owner_password') || 'mario2026';
 
 // Fixed Owner WhatsApp & Mobile Cash (01284955769)
@@ -43,36 +50,6 @@ const defaultTexts = {
 };
 
 let savedThemeColor = localStorage.getItem('mario_theme_color') || '#D4AF37';
-
-// Apply locked brand texts + editable settings immediately
-function applyCustomTexts() {
-    document.documentElement.style.setProperty('--primary-gold', savedThemeColor);
-    
-    // Enforce locked texts
-    const lockedMap = {
-        'nav-brand-logo': LOCKED_BRAND.brandLogo,
-        'hero-tag-display': LOCKED_BRAND.heroTag,
-        'hero-title-display': LOCKED_BRAND.heroTitle,
-        'hero-cta-display': LOCKED_BRAND.heroCta,
-        'collection-title-display': LOCKED_BRAND.collectionTitle,
-        'footer-sub-display': LOCKED_BRAND.footerSub
-    };
-    Object.entries(lockedMap).forEach(([id, val]) => {
-        const el = document.getElementById(id);
-        if (el) el.innerText = val;
-    });
-
-    // Apply editable texts
-    const editableMap = {
-        'hero-sub-display': defaultTexts.heroSub,
-        'upsell-name': defaultTexts.upsellName,
-        'upsell-price-display': `${defaultTexts.upsellPrice} EGP`
-    };
-    Object.entries(editableMap).forEach(([id, val]) => {
-        const el = document.getElementById(id);
-        if (el) el.innerText = val;
-    });
-}
 
 // Default official products catalog
 const defaultProducts = [
@@ -130,7 +107,7 @@ const defaultProducts = [
     }
 ];
 
-// Product loading
+// Safe LocalStorage Loaders
 let products = [];
 try {
     const stored = JSON.parse(localStorage.getItem('mario_products'));
@@ -144,22 +121,70 @@ try {
     products = [...defaultProducts];
 }
 
-let cart = JSON.parse(localStorage.getItem('mario_cart')) || [];
-let orders = JSON.parse(localStorage.getItem('mario_orders')) || [];
+let cart = [];
+try {
+    cart = JSON.parse(localStorage.getItem('mario_cart')) || [];
+} catch (e) {
+    cart = [];
+}
+
+let orders = [];
+try {
+    orders = JSON.parse(localStorage.getItem('mario_orders')) || [];
+} catch (e) {
+    orders = [];
+}
 
 // Translations Dictionary
 const i18n = {
     ar: {
+        promo_banner: "شحن سريع لجميع محافظات مصر • الدفع عند الاستلام أو عبر المحافظ الإلكترونية",
         nav_store: "المتجر",
+        nav_collection: "المجموعة العطرية",
+        nav_finder: "مستشار العطور",
+        nav_craft: "لماذا MARIO",
         nav_admin: "لوحة تحكم المالك",
+        hero_finder_cta: "✨ اكتشف عطرك المثالي",
+        metric_longevity: "ثبات وفوحان يدوم",
+        metric_oils: "زيوت عطرية نقية",
+        metric_delivery: "دفع عند الاستلام وكاش",
+        note_badge_1: "عنبر وفانيليا",
+        note_badge_2: "برغموت وأخشاب",
+        hero_bottle_caption: "تركيبات مختارة بعناية لأصحاب الذوق الرفيع",
+        collection_eyebrow: "إصدارات حصرية",
         filter_all: "الكل",
         filter_men: "رجالي",
         filter_women: "حريمي",
         filter_unisex: "للجنسين",
+        sort_lbl: "ترتيب:",
+        sort_featured: "المختارة",
+        sort_price_asc: "السعر: من الأقل للأعلى",
+        sort_price_desc: "السعر: من الأعلى للأقل",
         add_to_cart: "أضف للسلة",
         out_of_stock: "نفدت الكمية",
+        details_btn: "الهرم العطري",
         notes_lbl: "النوتات:",
+        finder_eyebrow: "مستشار العطور الذكي",
+        finder_title: "محتار تختار إيه؟ خلّينا نرشّح لك",
+        finder_sub: "اختر الطابع العطري اللي تحبه والفئة المناسبة، وهنطلع لك أنسب ترشيح من مجموعة MARIO فوراً.",
+        finder_vibe_lbl: "1. الطابع المفضل:",
+        finder_cat_lbl: "2. الفئة:",
+        vibe_warm: "🔥 دافئ وجذاب (فانيليا/عنبر)",
+        vibe_fresh: "🌊 منعش ونقي (حمضيات/أعشاب)",
+        vibe_sweet: "🍓 سويت وناعم (فواكه/زهور)",
+        vibe_woody: "🪵 خشبي وفخم (عود/تبغ)",
+        craft_eyebrow: "معايير الفخامة",
+        craft_title: "لماذا يختار عشاق العطور MARIO؟",
+        pillar_1_t: "زيوت فرنسية أصلية",
+        pillar_1_d: "تركيبات معتقة بدقة تمنحك نقاء الرائحة وتطور النوتات على مدار اليوم.",
+        pillar_2_t: "ثبات وفوحان قوي",
+        pillar_2_d: "تركيز عالي يضمن لك بقاء الأثر العطري على الملابس لساعات طويلة.",
+        pillar_3_t: "شحن سريع وآمن",
+        pillar_3_d: "تغليف محكم يليق بهداياك ويحمي الزجاجات حتى باب منزلك في أي محافظة.",
+        pillar_4_t: "دفع مرن ومضمون",
+        pillar_4_d: "ادفع عند الاستلام أو عبر فودافون وأورنج كاش مع تأكيد فوري عبر واتساب.",
         cart_title: "سلة التسوق الذكية",
+        cart_sub: "مراجعة طلبك وإتمام الدفع",
         smart_suggest_lbl: "✨ اقتراح ذكي يكمل ذوقك:",
         btn_add_short: "+ أضف",
         total_lbl: "الإجمالي:",
@@ -175,8 +200,8 @@ const i18n = {
         stat_stock: "إجمالي الزجاجات بالمخزن",
         ui_customizer_title: "إعدادات المتجر، الواتساب والمحفظة",
         lbl_owner_whatsapp: "📱 رقم واتساب المالك لاستقبال الطلبات وخدمة العملاء",
-        lbl_owner_pass: "تغيير كلمة مرور المالك (Owner Password)",
-        lbl_vf_wallet: "رقم محفظة الدفع الإلكتروني كاش (Cash Wallet)",
+        lbl_owner_pass: "كلمة مرور المالك",
+        lbl_vf_wallet: "رقم محفظة الكاش",
         lbl_accent_color: "لون هوية البراند (Accent Color)",
         btn_save_ui: "حفظ ونشر الإعدادات",
         add_product_title: "إضافة عطر جديد للمتجر",
@@ -185,19 +210,59 @@ const i18n = {
         auth_modal_title: "منطقة خاصة بالمالك فقط",
         auth_modal_sub: "يرجى إدخال كلمة مرور المالك للوصول إلى لوحة التحكم والتعديل على المتجر",
         btn_login_admin: "تسجيل الدخول كمالك",
-        btn_cancel: "إلغاء والعودة للمتجر"
+        btn_cancel: "إلغاء والعودة للمتجر",
+        order_success_title: "تم تسجيل طلبك بنجاح!",
+        order_success_wa: "إرسال الفاتورة الآن عبر واتساب",
+        btn_continue_shopping: "متابعة التسوق"
     },
     en: {
+        promo_banner: "Express Shipping Across Egypt • Cash on Delivery & Mobile Cash Accepted",
         nav_store: "Store",
+        nav_collection: "Collection",
+        nav_finder: "Scent Finder",
+        nav_craft: "Why MARIO",
         nav_admin: "Owner Dashboard",
+        hero_finder_cta: "✨ Find Your Signature Scent",
+        metric_longevity: "Long-Lasting Sillage",
+        metric_oils: "Pure Fragrance Oils",
+        metric_delivery: "COD & Mobile Wallet",
+        note_badge_1: "Amber & Vanilla",
+        note_badge_2: "Bergamot & Woods",
+        hero_bottle_caption: "Curated luxury compositions crafted for discerning tastes",
+        collection_eyebrow: "Signature Editions",
         filter_all: "All",
         filter_men: "Men",
         filter_women: "Women",
         filter_unisex: "Unisex",
+        sort_lbl: "Sort:",
+        sort_featured: "Featured",
+        sort_price_asc: "Price: Low to High",
+        sort_price_desc: "Price: High to Low",
         add_to_cart: "Add to Cart",
         out_of_stock: "Out of Stock",
+        details_btn: "Scent Pyramid",
         notes_lbl: "Notes:",
+        finder_eyebrow: "Smart Fragrance Concierge",
+        finder_title: "Not sure what to pick? Let us curate for you",
+        finder_sub: "Choose your preferred olfactory mood and category to get an instant MARIO recommendation.",
+        finder_vibe_lbl: "1. Preferred Mood:",
+        finder_cat_lbl: "2. Category:",
+        vibe_warm: "🔥 Warm & Seductive (Vanilla/Amber)",
+        vibe_fresh: "🌊 Fresh & Crisp (Citrus/Aromatic)",
+        vibe_sweet: "🍓 Sweet & Velvet (Fruity/Floral)",
+        vibe_woody: "🪵 Woody & Rich (Oud/Tobacco)",
+        craft_eyebrow: "The House Standard",
+        craft_title: "Why Fragrance Lovers Choose MARIO",
+        pillar_1_t: "Pure French Oils",
+        pillar_1_d: "Precision-macerated blends delivering clean projection and rich dry-down.",
+        pillar_2_t: "Exceptional Longevity",
+        pillar_2_d: "High-concentration Extrait & EDP formulas built to linger all day.",
+        pillar_3_t: "Protected Express Delivery",
+        pillar_3_d: "Gift-worthy protective packaging delivered safely anywhere in Egypt.",
+        pillar_4_t: "Flexible Verified Checkout",
+        pillar_4_d: "Pay on delivery or via Mobile Cash with instant WhatsApp confirmation.",
         cart_title: "Smart Shopping Cart",
+        cart_sub: "Review your fragrance selection",
         smart_suggest_lbl: "✨ Smart Pairing Suggestion:",
         btn_add_short: "+ Add",
         total_lbl: "Total:",
@@ -213,7 +278,7 @@ const i18n = {
         stat_stock: "Bottles in Stock",
         ui_customizer_title: "Store Settings, WhatsApp & Wallet",
         lbl_owner_whatsapp: "Owner & Support WhatsApp Number",
-        lbl_owner_pass: "Change Owner Password",
+        lbl_owner_pass: "Owner Password",
         lbl_vf_wallet: "Cash Wallet Number",
         lbl_accent_color: "Brand Accent Color",
         btn_save_ui: "Save & Publish Settings",
@@ -223,11 +288,62 @@ const i18n = {
         auth_modal_title: "Owner Only Access",
         auth_modal_sub: "Please enter the Owner Password to access management tools and inventory",
         btn_login_admin: "Login as Owner",
-        btn_cancel: "Cancel & Back to Store"
+        btn_cancel: "Cancel & Back to Store",
+        order_success_title: "Order Confirmed!",
+        order_success_wa: "Send Invoice via WhatsApp Now",
+        btn_continue_shopping: "Continue Shopping"
     }
 };
 
-// Clean & Format WhatsApp Phone Numbers
+// ==========================================
+// UTILITY HELPERS
+// ==========================================
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function showToast(message, type = 'gold') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+
+    const styles = {
+        gold: 'border-[#D4AF37]/60 bg-[#121217]/95 text-white',
+        success: 'border-emerald-500/60 bg-emerald-950/90 text-emerald-100',
+        error: 'border-red-500/60 bg-red-950/90 text-red-100'
+    };
+    const dotColors = {
+        gold: 'bg-[#D4AF37]',
+        success: 'bg-emerald-400',
+        error: 'bg-red-400'
+    };
+
+    const toast = document.createElement('div');
+    toast.className = `toast-item pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border backdrop-blur-xl shadow-2xl text-xs md:text-sm font-medium ${styles[type] || styles.gold}`;
+    toast.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0 ${dotColors[type] || dotColors.gold}"></span><span>${escapeHtml(message)}</span>`;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+    }, 3200);
+}
+
+function formatDisplayPhone(phone) {
+    const clean = (phone || '').replace(/\D/g, '');
+    if (clean.startsWith('20') && clean.length === 12) {
+        return '0' + clean.substring(2);
+    }
+    return clean || '01284955769';
+}
+
 function cleanWhatsAppNumber(phone) {
     let num = (phone || '').replace(/\D/g, '');
     if (num.startsWith('002')) num = num.substring(2);
@@ -237,20 +353,160 @@ function cleanWhatsAppNumber(phone) {
     return num || '201284955769';
 }
 
-// Dynamically bind the floating WhatsApp button directly to the owner's WhatsApp URL
+// ==========================================
+// BRANDING & TEXT APPLICATION
+// ==========================================
+
+function applyCustomTexts() {
+    document.documentElement.style.setProperty('--primary-gold', savedThemeColor);
+
+    if (currentLang === 'ar') {
+        const lockedMap = {
+            'nav-brand-logo': LOCKED_BRAND.brandLogo,
+            'hero-tag-display': LOCKED_BRAND.heroTag,
+            'hero-title-display': LOCKED_BRAND.heroTitle,
+            'hero-cta-display': LOCKED_BRAND.heroCta,
+            'collection-title-display': LOCKED_BRAND.collectionTitle,
+            'footer-sub-display': LOCKED_BRAND.footerSub
+        };
+        Object.entries(lockedMap).forEach(([id, val]) => {
+            const el = document.getElementById(id);
+            if (el) el.innerText = val;
+        });
+
+        const heroSubEl = document.getElementById('hero-sub-display');
+        if (heroSubEl) heroSubEl.innerText = defaultTexts.heroSub;
+    } else {
+        const navLogo = document.getElementById('nav-brand-logo');
+        if (navLogo) navLogo.innerText = LOCKED_BRAND.brandLogo;
+        const footerSub = document.getElementById('footer-sub-display');
+        if (footerSub) footerSub.innerText = LOCKED_BRAND.footerSub;
+    }
+
+    const upsellNameEl = document.getElementById('upsell-name');
+    const upsellPriceEl = document.getElementById('upsell-price-display');
+    if (upsellNameEl) upsellNameEl.innerText = defaultTexts.upsellName;
+    if (upsellPriceEl) upsellPriceEl.innerText = `${defaultTexts.upsellPrice} EGP`;
+}
+
 function updateWhatsAppLinks() {
     const num = cleanWhatsAppNumber(ownerWhatsApp);
+    const displayPhone = formatDisplayPhone(num);
     const text = currentLang === 'ar'
         ? encodeURIComponent('مرحباً متجر MARIO للعطور، أود الاستفسار بخصوص أحد العطور وطلب المساعدة.')
         : encodeURIComponent('Hello MARIO Perfumes, I would like to inquire about your fragrance collection.');
-    
+
     const waBtn = document.getElementById('whatsapp-support-btn');
     if (waBtn) {
         waBtn.href = `https://api.whatsapp.com/send?phone=${num}&text=${text}`;
     }
+
+    const adminActiveWa = document.getElementById('admin-active-wa-display');
+    if (adminActiveWa) adminActiveWa.innerText = displayPhone;
+
+    const adminOrdersWa = document.getElementById('admin-orders-wa-badge');
+    if (adminOrdersWa) adminOrdersWa.innerText = `تصلك أيضاً على واتسابك: ${displayPhone}`;
+
+    const checkoutWaNote = document.getElementById('checkout-wa-note');
+    if (checkoutWaNote) {
+        checkoutWaNote.innerText = currentLang === 'ar'
+            ? `يتم تسجيل الطلب في لوحة تحكم المالك فوراً وتحويل الفاتورة مباشرة لواتساب ${displayPhone}`
+            : `Order is logged instantly and invoice opens in store WhatsApp (${displayPhone})`;
+    }
 }
 
-// Owner Authentication System
+// ==========================================
+// BESPOKE SVG BOTTLE & NOTES PARSER
+// ==========================================
+
+function renderBottleSvg(product, sizeClass = 'w-32 h-40') {
+    const uid = String(product.id || Math.floor(Math.random() * 100000)).replace(/\W/g, '');
+    const palettes = {
+        men: { glassA: '#26211A', glassB: '#49371A', liquidA: '#D4AF37', liquidB: '#6E4711' },
+        women: { glassA: '#2B1821', glassB: '#592638', liquidA: '#F4A3B8', liquidB: '#7E2440' },
+        unisex: { glassA: '#1B1B22', glassB: '#33333F', liquidA: '#E7C873', liquidB: '#5B4516' }
+    };
+    const pal = palettes[product.category] || palettes.unisex;
+
+    return `
+        <svg viewBox="0 0 180 240" class="${sizeClass} drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)] group-hover:scale-105 transition duration-500" aria-hidden="true">
+            <defs>
+                <linearGradient id="gCap-${uid}" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#FFF2B2"/>
+                    <stop offset="50%" stop-color="#D4AF37"/>
+                    <stop offset="100%" stop-color="#8A6612"/>
+                </linearGradient>
+                <linearGradient id="gGlass-${uid}" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="${pal.glassA}" stop-opacity="0.96"/>
+                    <stop offset="35%" stop-color="${pal.glassB}" stop-opacity="0.72"/>
+                    <stop offset="100%" stop-color="#0C0C10" stop-opacity="0.98"/>
+                </linearGradient>
+                <linearGradient id="gLiq-${uid}" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="${pal.liquidA}" stop-opacity="0.48"/>
+                    <stop offset="100%" stop-color="${pal.liquidB}" stop-opacity="0.82"/>
+                </linearGradient>
+            </defs>
+            <rect x="68" y="14" width="44" height="34" rx="4" fill="url(#gCap-${uid})"/>
+            <rect x="76" y="48" width="28" height="11" rx="2" fill="#18181D" stroke="url(#gCap-${uid})" stroke-width="1.3"/>
+            <path d="M46 76 C46 62 64 59 90 59 C116 59 134 62 134 76 L140 202 C141 213 132 222 120 222 L60 222 C48 222 39 213 40 202 Z" fill="url(#gGlass-${uid})" stroke="url(#gCap-${uid})" stroke-width="1.5"/>
+            <path d="M46 98 L134 98 L138 198 C138 208 130 215 120 215 L60 215 C50 215 42 208 42 198 Z" fill="url(#gLiq-${uid})"/>
+            <path d="M53 82 L56 198" stroke="rgba(255,255,255,0.22)" stroke-width="3" stroke-linecap="round"/>
+            <rect x="58" y="110" width="64" height="68" rx="5" fill="#0B0B0F" stroke="url(#gCap-${uid})" stroke-width="1.2"/>
+            <text x="90" y="140" text-anchor="middle" font-family="Georgia, serif" font-size="13" font-weight="bold" letter-spacing="2.2" fill="url(#gCap-${uid})">${escapeHtml(LOCKED_BRAND.brandLogo)}</text>
+            <line x1="72" y1="148" x2="108" y2="148" stroke="rgba(212,175,55,0.45)" stroke-width="0.7"/>
+            <text x="90" y="162" text-anchor="middle" font-family="sans-serif" font-size="8" fill="#A1A1AA">${escapeHtml(product.size || '50ml')}</text>
+        </svg>
+    `;
+}
+
+function parseFragranceNotes(notesText) {
+    const raw = (notesText || '').trim();
+    const fallback = { top: raw || '—', heart: '', base: '' };
+    if (!raw) return fallback;
+
+    // Split cleanly by known Arabic or English section markers
+    const hasMarkers = /(الافتتاحية|القلب|القاعدة|Top Notes|Heart Notes|Base Notes|Top:|Heart:|Base:)/i.test(raw);
+    if (!hasMarkers) {
+        const parts = raw.split(/[،,]/).map(s => s.trim()).filter(Boolean);
+        if (parts.length >= 3) {
+            return {
+                top: parts[0],
+                heart: parts[1],
+                base: parts.slice(2).join(' • ')
+            };
+        }
+        return fallback;
+    }
+
+    const extractBetween = (pattern) => {
+        const m = raw.match(pattern);
+        return m ? m[1].replace(/[،,.]\s*$/, '').trim() : '';
+    };
+
+    const top = extractBetween(/(?:الافتتاحية|Top Notes|Top)\s*[:：]\s*(.+?)(?=(?:القلب|Heart Notes|Heart|القاعدة|Base Notes|Base)\s*[:：]|$)/i);
+    const heart = extractBetween(/(?:القلب|Heart Notes|Heart)\s*[:：]\s*(.+?)(?=(?:القاعدة|Base Notes|Base)\s*[:：]|$)/i);
+    const base = extractBetween(/(?:القاعدة|Base Notes|Base)\s*[:：]\s*(.+?)$/i);
+
+    return {
+        top: top || raw,
+        heart: heart || '',
+        base: base || ''
+    };
+}
+
+function getCategoryLabel(cat) {
+    if (currentLang === 'ar') {
+        if (cat === 'men') return 'رجالي';
+        if (cat === 'women') return 'حريمي';
+        return 'للجنسين';
+    }
+    return (cat || 'unisex').toUpperCase();
+}
+
+// ==========================================
+// OWNER AUTHENTICATION SYSTEM
+// ==========================================
+
 function isOwnerAuthenticated() {
     return sessionStorage.getItem('mario_owner_authenticated') === 'true';
 }
@@ -266,6 +522,7 @@ function openAdminAuth() {
     if (err) err.classList.add('hidden');
     if (input) {
         input.value = '';
+        input.type = 'password';
         input.classList.remove('shake-input');
     }
     if (modal) modal.classList.remove('hidden');
@@ -275,6 +532,12 @@ function openAdminAuth() {
 function closeAdminAuth() {
     const modal = document.getElementById('admin-auth-modal');
     if (modal) modal.classList.add('hidden');
+}
+
+function toggleAuthPassVisibility() {
+    const input = document.getElementById('admin-pass-input');
+    if (!input) return;
+    input.type = input.type === 'password' ? 'text' : 'password';
 }
 
 function handleAdminLogin(e) {
@@ -287,6 +550,7 @@ function handleAdminLogin(e) {
         sessionStorage.setItem('mario_owner_authenticated', 'true');
         closeAdminAuth();
         switchView('admin');
+        showToast(currentLang === 'ar' ? 'أهلاً بك في لوحة تحكم المالك 👑' : 'Welcome to Owner Dashboard', 'success');
     } else {
         if (err) {
             err.innerText = currentLang === 'ar' ? 'عفواً! كلمة المرور غير صحيحة.' : 'Incorrect Password! Access Denied.';
@@ -304,10 +568,13 @@ function handleAdminLogin(e) {
 function adminLogout() {
     sessionStorage.removeItem('mario_owner_authenticated');
     switchView('store');
-    alert(currentLang === 'ar' ? 'تم تسجيل خروج المالك بنجاح.' : 'Logged out successfully.');
+    showToast(currentLang === 'ar' ? 'تم تسجيل خروج المالك بنجاح.' : 'Logged out successfully.', 'gold');
 }
 
-// Payment Option Toggle
+// ==========================================
+// PAYMENT OPTION TOGGLE
+// ==========================================
+
 function handlePaymentChange() {
     const paymentSelect = document.getElementById('payment-method');
     if (!paymentSelect) return;
@@ -324,109 +591,381 @@ function handlePaymentChange() {
     }
 }
 
-// Render Products Grid
-function renderProducts(filter = 'all') {
+// ==========================================
+// STOREFRONT CATALOG: RENDER, SEARCH, SORT
+// ==========================================
+
+function handleCatalogSearchOrSort() {
+    renderProducts(currentFilter);
+}
+
+function renderProducts(filter = currentFilter) {
+    currentFilter = filter;
     const grid = document.getElementById('products-grid');
     if (!grid) return;
     grid.innerHTML = '';
 
-    const filtered = filter === 'all' ? products : products.filter(p => p.category === filter);
+    const searchInput = document.getElementById('product-search-input');
+    const sortSelect = document.getElementById('product-sort-select');
+    const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    const sortMode = sortSelect ? sortSelect.value : 'featured';
 
-    if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full text-center py-12 text-zinc-500">${currentLang === 'ar' ? 'لا توجد عطور في هذا القسم حالياً. أضف عطورك من لوحة تحكم المالك!' : 'No fragrances in this section. Add perfumes from Owner Dashboard!'}</div>`;
+    let list = filter === 'all' ? [...products] : products.filter(p => p.category === filter);
+
+    if (query) {
+        list = list.filter(p =>
+            (p.name_ar || '').toLowerCase().includes(query) ||
+            (p.name_en || '').toLowerCase().includes(query) ||
+            (p.notes_ar || '').toLowerCase().includes(query) ||
+            (p.notes_en || '').toLowerCase().includes(query)
+        );
+    }
+
+    if (sortMode === 'price_asc') {
+        list.sort((a, b) => Number(a.price) - Number(b.price));
+    } else if (sortMode === 'price_desc') {
+        list.sort((a, b) => Number(b.price) - Number(a.price));
+    }
+
+    const countBadge = document.getElementById('products-count-badge');
+    if (countBadge) {
+        countBadge.innerText = currentLang === 'ar' ? `${list.length} عطر` : `${list.length} Scents`;
+    }
+
+    if (list.length === 0) {
+        grid.innerHTML = `
+            <div class="col-span-full text-center py-16 px-6 rounded-3xl glass-panel border border-white/10">
+                <p class="text-zinc-400 text-sm md:text-base">${
+                    currentLang === 'ar'
+                        ? 'لا توجد عطور مطابقة لبحثك حالياً. جرّب تصفية أخرى أو أضف عطوراً من لوحة التحكم.'
+                        : 'No matching fragrances found. Try another filter or add scents from the Owner Dashboard.'
+                }</p>
+            </div>`;
         return;
     }
 
-    filtered.forEach(product => {
+    list.forEach((product, idx) => {
         const name = currentLang === 'ar' ? product.name_ar : (product.name_en || product.name_ar);
+        const altName = currentLang === 'ar' ? (product.name_en || '') : (product.name_ar || '');
         const notes = currentLang === 'ar' ? product.notes_ar : (product.notes_en || product.notes_ar);
         const btnText = product.stock > 0 ? i18n[currentLang].add_to_cart : i18n[currentLang].out_of_stock;
+        const stockBadge = product.stock === 0
+            ? `<span class="text-[10px] px-2.5 py-0.5 rounded-full bg-red-950/80 border border-red-700/60 text-red-300 font-semibold">${currentLang === 'ar' ? 'نفد المخزون' : 'Sold Out'}</span>`
+            : product.stock <= 3
+                ? `<span class="text-[10px] px-2.5 py-0.5 rounded-full bg-amber-950/80 border border-amber-600/60 text-amber-300 font-semibold">${currentLang === 'ar' ? `متبقي ${product.stock}` : `Only ${product.stock} left`}</span>`
+                : '';
 
         const visualHtml = product.image
-            ? `<img src="${product.image}" alt="${name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">`
-            : `<div class="w-20 h-28 border-2 border-[#D4AF37]/70 rounded-t-lg rounded-b-md flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm shadow-2xl group-hover:scale-105 transition">
-                   <div class="w-6 h-4 bg-[#D4AF37] -mt-6 mb-3 rounded-t-sm"></div>
-                   <span class="brand-font text-xs tracking-widest gold-text font-bold">${LOCKED_BRAND.brandLogo}</span>
-                   <span class="text-[9px] text-zinc-400 mt-1">${product.size || '100ml'}</span>
-               </div>`;
+            ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-700">`
+            : renderBottleSvg(product, 'w-32 h-44');
 
-        grid.innerHTML += `
-            <div class="bg-[#161616] rounded-2xl border border-zinc-800/90 overflow-hidden flex flex-col justify-between hover:border-[#D4AF37]/60 transition group">
-                <div>
-                    <div class="h-64 bg-gradient-to-b ${product.color || 'from-zinc-800 to-black'} flex flex-col items-center justify-center relative overflow-hidden">
-                        ${visualHtml}
-                        <span class="absolute top-3 right-3 text-[11px] bg-black/75 px-2.5 py-1 rounded-full text-zinc-200 border border-zinc-700">
-                            ${product.category.toUpperCase()} • ${product.size || '100ml'}
-                        </span>
-                    </div>
-
-                    <div class="p-6">
-                        <div class="flex justify-between items-start mb-2 gap-2">
-                            <h3 class="text-lg font-bold text-white">${name}</h3>
-                            <span class="font-bold gold-text text-lg whitespace-nowrap">${product.price} EGP</span>
-                        </div>
-                        <p class="text-xs text-zinc-400 mb-4">
-                            <strong class="text-zinc-300">${i18n[currentLang].notes_lbl}</strong> ${notes}
-                        </p>
-                    </div>
+        const card = document.createElement('article');
+        card.className = 'luxury-card rounded-3xl overflow-hidden flex flex-col justify-between group animate-fade-up';
+        card.style.animationDelay = `${Math.min(idx * 60, 300)}ms`;
+        card.innerHTML = `
+            <div>
+                <div onclick="openProductDetail(${product.id})" class="cursor-pointer h-64 bg-gradient-to-b ${escapeHtml(product.color || 'from-zinc-900 to-black')} flex flex-col items-center justify-center relative overflow-hidden border-b border-white/5">
+                    <div class="hero-orb w-32 h-32 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-60 pointer-events-none"></div>
+                    ${visualHtml}
+                    <span class="absolute top-3.5 right-3.5 text-[11px] bg-black/75 backdrop-blur-md px-3 py-1 rounded-full text-zinc-200 border border-white/10 font-medium">
+                        ${escapeHtml(getCategoryLabel(product.category))} • ${escapeHtml(product.size || '50ml')}
+                    </span>
+                    <div class="absolute top-3.5 left-3.5">${stockBadge}</div>
+                    <span class="opacity-0 group-hover:opacity-100 transition duration-300 absolute bottom-3 px-3 py-1 rounded-full bg-black/80 border border-[#D4AF37]/50 text-[11px] gold-text font-semibold backdrop-blur-md">
+                        ${escapeHtml(i18n[currentLang].details_btn)} ↗
+                    </span>
                 </div>
 
-                <div class="px-6 pb-6">
-                    <button onclick="addToCart(${product.id})" ${product.stock === 0 ? 'disabled' : ''} 
-                        class="w-full py-2.5 rounded-xl font-bold text-sm transition ${product.stock > 0 ? 'gold-bg text-black hover:opacity-90' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}">
-                        ${btnText}
-                    </button>
+                <div class="p-6">
+                    <div class="flex justify-between items-start gap-3 mb-2">
+                        <div>
+                            <h3 onclick="openProductDetail(${product.id})" class="cursor-pointer text-lg font-bold text-white group-hover:text-[#D4AF37] transition leading-snug">${escapeHtml(name)}</h3>
+                            ${altName && altName !== name ? `<p class="text-[11px] text-zinc-500 mt-0.5 brand-font italic">${escapeHtml(altName)}</p>` : ''}
+                        </div>
+                        <span class="font-extrabold gold-text text-lg whitespace-nowrap">${Number(product.price)} <span class="text-xs font-semibold">EGP</span></span>
+                    </div>
+                    <p class="text-xs text-zinc-400 leading-relaxed line-clamp-2 mt-2">
+                        <strong class="text-zinc-300">${escapeHtml(i18n[currentLang].notes_lbl)}</strong> ${escapeHtml(notes)}
+                    </p>
                 </div>
             </div>
+
+            <div class="px-6 pb-6 flex items-center gap-2.5">
+                <button onclick="addToCart(${product.id})" ${product.stock === 0 ? 'disabled' : ''}
+                    class="btn-luxury flex-grow py-3 rounded-xl font-bold text-xs md:text-sm transition ${product.stock > 0 ? 'gold-bg text-black' : 'bg-zinc-800/80 text-zinc-500 cursor-not-allowed'}">
+                    ${escapeHtml(btnText)}
+                </button>
+                <button type="button" onclick="openProductDetail(${product.id})" title="${escapeHtml(i18n[currentLang].details_btn)}"
+                    class="px-3.5 py-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-[#D4AF37]/60 text-zinc-300 hover:text-[#D4AF37] text-xs font-semibold transition shrink-0">
+                    ✨
+                </button>
+            </div>
         `;
+        grid.appendChild(card);
     });
 }
 
-// Category Filter Handling
 function filterProducts(cat) {
     document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.classList.remove('gold-bg', 'text-black', 'font-semibold', 'border-[#D4AF37]');
-        btn.classList.add('border-zinc-700');
+        btn.classList.add('border-white/15', 'bg-white/[0.03]');
         if (btn.dataset.filter === cat) {
+            btn.classList.remove('border-white/15', 'bg-white/[0.03]');
             btn.classList.add('gold-bg', 'text-black', 'font-semibold', 'border-[#D4AF37]');
         }
     });
     renderProducts(cat);
 }
 
-// Add Item to Cart
-function addToCart(id) {
-    const product = products.find(p => p.id === id);
-    if (!product || product.stock <= 0) return;
+// ==========================================
+// PRODUCT QUICK-VIEW / OLFACTORY PYRAMID MODAL
+// ==========================================
 
-    const existing = cart.find(item => item.id === id);
-    if (existing) {
-        existing.qty += 1;
-    } else {
-        cart.push({ id: product.id, name_ar: product.name_ar, name_en: product.name_en || product.name_ar, price: product.price, qty: 1 });
-    }
-    saveAndRenderCart();
-    toggleCart(true);
+function openProductDetail(id) {
+    const product = products.find(p => p.id === id);
+    if (!product) return;
+
+    const modal = document.getElementById('product-detail-modal');
+    const body = document.getElementById('product-detail-body');
+    if (!modal || !body) return;
+
+    const name = currentLang === 'ar' ? product.name_ar : (product.name_en || product.name_ar);
+    const notesText = currentLang === 'ar' ? product.notes_ar : (product.notes_en || product.notes_ar);
+    const parsed = parseFragranceNotes(notesText);
+
+    const visualHtml = product.image
+        ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover min-h-[260px]">`
+        : `<div class="py-10 flex items-center justify-center">${renderBottleSvg(product, 'w-40 h-52')}</div>`;
+
+    const labels = currentLang === 'ar'
+        ? { top: 'الافتتاحية (Top Notes)', heart: 'قلب العطر (Heart Notes)', base: 'القاعدة (Base Notes)', sillage: 'الفوحان', longevity: 'الثبات', stock: 'المتاح بالمخزون' }
+        : { top: 'Top Notes', heart: 'Heart Notes', base: 'Base Notes', sillage: 'Sillage', longevity: 'Longevity', stock: 'In Stock' };
+
+    body.innerHTML = `
+        <div class="md:col-span-5 bg-gradient-to-b ${escapeHtml(product.color || 'from-zinc-900 to-black')} flex items-center justify-center relative border-b md:border-b-0 md:border-l border-white/10">
+            ${visualHtml}
+            <span class="absolute top-4 right-4 text-[11px] bg-black/75 px-3 py-1 rounded-full text-zinc-200 border border-white/15">
+                ${escapeHtml(getCategoryLabel(product.category))} • ${escapeHtml(product.size || '50ml')}
+            </span>
+        </div>
+        <div class="md:col-span-7 p-6 md:p-8 flex flex-col justify-between space-y-5">
+            <div>
+                <div class="flex items-start justify-between gap-3 mb-2">
+                    <div>
+                        <h3 class="text-2xl font-extrabold text-white">${escapeHtml(name)}</h3>
+                        <p class="text-xs text-zinc-500 mt-0.5">${escapeHtml(labels.stock)}: <span class="${product.stock > 0 ? 'text-emerald-400' : 'text-red-400'} font-bold">${product.stock}</span></p>
+                    </div>
+                    <span class="text-2xl font-extrabold gold-text whitespace-nowrap">${Number(product.price)} EGP</span>
+                </div>
+
+                <!-- Olfactory Pyramid -->
+                <div class="mt-5 space-y-2.5">
+                    <div class="p-3 rounded-xl bg-black/50 border border-white/10">
+                        <p class="text-[11px] gold-text font-bold mb-0.5">🌿 ${escapeHtml(labels.top)}</p>
+                        <p class="text-xs text-zinc-200">${escapeHtml(parsed.top)}</p>
+                    </div>
+                    ${parsed.heart ? `
+                    <div class="p-3 rounded-xl bg-black/50 border border-white/10">
+                        <p class="text-[11px] gold-text font-bold mb-0.5">🌸 ${escapeHtml(labels.heart)}</p>
+                        <p class="text-xs text-zinc-200">${escapeHtml(parsed.heart)}</p>
+                    </div>` : ''}
+                    ${parsed.base ? `
+                    <div class="p-3 rounded-xl bg-black/50 border border-white/10">
+                        <p class="text-[11px] gold-text font-bold mb-0.5">🪵 ${escapeHtml(labels.base)}</p>
+                        <p class="text-xs text-zinc-200">${escapeHtml(parsed.base)}</p>
+                    </div>` : ''}
+                </div>
+
+                <!-- Performance Bars -->
+                <div class="grid grid-cols-2 gap-3 mt-4">
+                    <div>
+                        <div class="flex justify-between text-[11px] text-zinc-400 mb-1"><span>${escapeHtml(labels.longevity)}</span><span class="gold-text font-semibold">95%</span></div>
+                        <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full gold-bg w-[95%] rounded-full"></div></div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] text-zinc-400 mb-1"><span>${escapeHtml(labels.sillage)}</span><span class="gold-text font-semibold">90%</span></div>
+                        <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full gold-bg w-[90%] rounded-full"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="addToCart(${product.id}); closeProductDetail();" ${product.stock === 0 ? 'disabled' : ''}
+                class="btn-luxury w-full py-3.5 rounded-xl font-bold text-sm transition ${product.stock > 0 ? 'gold-bg text-black' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}">
+                ${escapeHtml(product.stock > 0 ? i18n[currentLang].add_to_cart : i18n[currentLang].out_of_stock)}
+            </button>
+        </div>
+    `;
+
+    modal.classList.remove('hidden');
 }
 
-// Smart Upsell Item
+function closeProductDetail() {
+    const modal = document.getElementById('product-detail-modal');
+    if (modal) modal.classList.add('hidden');
+}
+
+// ==========================================
+// INTERACTIVE SCENT FINDER
+// ==========================================
+
+function setFinderPref(key, value) {
+    finderPrefs[key] = value;
+    if (key === 'vibe') {
+        document.querySelectorAll('.finder-vibe-btn').forEach(btn => {
+            const active = btn.dataset.vibe === value;
+            btn.className = `finder-vibe-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+                active ? 'active border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]' : 'border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50'
+            }`;
+        });
+    } else {
+        document.querySelectorAll('.finder-cat-btn').forEach(btn => {
+            const active = btn.dataset.fcat === value;
+            btn.className = `finder-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
+                active ? 'active border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]' : 'border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50'
+            }`;
+        });
+    }
+    renderScentFinder();
+}
+
+function renderScentFinder() {
+    const box = document.getElementById('scent-finder-result');
+    if (!box) return;
+
+    const available = products.filter(p => p.stock > 0);
+    const pool = available.length ? available : products;
+    if (!pool.length) {
+        box.innerHTML = `<p class="text-xs text-zinc-400 text-center py-8">${currentLang === 'ar' ? 'أضف عطور للمتجر لتفعيل الترشيحات الذكية.' : 'Add perfumes to enable smart recommendations.'}</p>`;
+        return;
+    }
+
+    const vibeKeywords = {
+        warm: ['فانيليا', 'عنبر', 'عسل', 'تونكا', 'vanilla', 'amber', 'honey', 'tonka'],
+        fresh: ['برغموت', 'ليمون', 'نعناع', 'لافندر', 'bergamot', 'lemon', 'mint', 'lavender', 'sage'],
+        sweet: ['فراولة', 'يوسفي', 'كشمش', 'مسك', 'حلوى', 'candy', 'strawberry', 'tangerine', 'musk', 'rose'],
+        woody: ['عود', 'خشب', 'تبغ', 'صندل', 'فلفل', 'wood', 'oud', 'tobacco', 'sandalwood', 'pepper']
+    };
+
+    const keywords = vibeKeywords[finderPrefs.vibe] || [];
+    let scored = pool
+        .filter(p => finderPrefs.category === 'all' || p.category === finderPrefs.category)
+        .map(p => {
+            const haystack = `${p.name_ar} ${p.name_en} ${p.notes_ar} ${p.notes_en}`.toLowerCase();
+            const hits = keywords.reduce((acc, kw) => acc + (haystack.includes(kw) ? 1 : 0), 0);
+            return { product: p, score: hits };
+        });
+
+    if (scored.length === 0) scored = pool.map(p => ({ product: p, score: 0 }));
+    scored.sort((a, b) => b.score - a.score);
+
+    const best = scored[0].product;
+    const name = currentLang === 'ar' ? best.name_ar : (best.name_en || best.name_ar);
+    const notes = currentLang === 'ar' ? best.notes_ar : (best.notes_en || best.notes_ar);
+    const badgeLabel = currentLang === 'ar' ? 'أفضل ترشيح لك الآن' : 'Top Match For You';
+
+    box.innerHTML = `
+        <div class="flex items-center justify-between mb-4">
+            <span class="text-[11px] uppercase tracking-wider px-3 py-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 gold-text font-bold">✦ ${escapeHtml(badgeLabel)}</span>
+            <span class="text-xs text-zinc-400">${escapeHtml(getCategoryLabel(best.category))} • ${escapeHtml(best.size || '50ml')}</span>
+        </div>
+        <div class="flex flex-col sm:flex-row items-center gap-5">
+            <div class="w-28 h-32 rounded-2xl bg-gradient-to-b ${escapeHtml(best.color || 'from-zinc-900 to-black')} border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">
+                ${best.image ? `<img src="${escapeHtml(best.image)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover">` : renderBottleSvg(best, 'w-20 h-28')}
+            </div>
+            <div class="flex-grow text-center sm:text-start">
+                <h4 class="text-xl font-bold text-white mb-1">${escapeHtml(name)}</h4>
+                <p class="text-lg font-extrabold gold-text mb-2">${Number(best.price)} EGP</p>
+                <p class="text-xs text-zinc-400 leading-relaxed mb-4">${escapeHtml(notes)}</p>
+                <div class="flex flex-wrap gap-2 justify-center sm:justify-start">
+                    <button type="button" onclick="addToCart(${best.id})" ${best.stock === 0 ? 'disabled' : ''} class="btn-luxury gold-bg text-black font-bold text-xs px-5 py-2.5 rounded-xl">
+                        ${escapeHtml(best.stock > 0 ? i18n[currentLang].add_to_cart : i18n[currentLang].out_of_stock)}
+                    </button>
+                    <button type="button" onclick="openProductDetail(${best.id})" class="text-xs border border-white/15 bg-white/5 hover:border-[#D4AF37]/50 text-zinc-200 px-4 py-2.5 rounded-xl transition">
+                        ${escapeHtml(i18n[currentLang].details_btn)}
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// ==========================================
+// SHOPPING CART & CHECKOUT
+// ==========================================
+
+function addToCart(id, qtyToAdd = 1) {
+    const product = products.find(p => p.id === id);
+    if (!product || product.stock <= 0) {
+        showToast(currentLang === 'ar' ? 'عذراً، هذا العطر غير متوفر حالياً.' : 'Sorry, this perfume is out of stock.', 'error');
+        return;
+    }
+
+    const existing = cart.find(item => item.id === id);
+    const currentQty = existing ? existing.qty : 0;
+    if (currentQty + qtyToAdd > product.stock) {
+        showToast(currentLang === 'ar' ? `الحد الأقصى المتاح بالمخزون هو ${product.stock} زجاجات.` : `Maximum available stock is ${product.stock}.`, 'error');
+        return;
+    }
+
+    if (existing) {
+        existing.qty += qtyToAdd;
+    } else {
+        cart.push({
+            id: product.id,
+            name_ar: product.name_ar,
+            name_en: product.name_en || product.name_ar,
+            price: Number(product.price),
+            qty: qtyToAdd
+        });
+    }
+
+    saveAndRenderCart();
+    toggleCart(true);
+    const name = currentLang === 'ar' ? product.name_ar : (product.name_en || product.name_ar);
+    showToast(currentLang === 'ar' ? `تمت إضافة "${name}" إلى السلة` : `Added "${name}" to cart`, 'success');
+}
+
+function updateCartQty(id, delta) {
+    const item = cart.find(i => i.id === id);
+    if (!item) return;
+
+    if (delta > 0 && id !== 999) {
+        const prod = products.find(p => p.id === id);
+        if (prod && item.qty + delta > prod.stock) {
+            showToast(currentLang === 'ar' ? `المتاح في المخزون ${prod.stock} فقط` : `Only ${prod.stock} available in stock`, 'error');
+            return;
+        }
+    }
+
+    item.qty += delta;
+    if (item.qty <= 0) {
+        cart = cart.filter(i => i.id !== id);
+    }
+    saveAndRenderCart();
+}
+
 function addUpsellToCart() {
     const existing = cart.find(item => item.id === 999);
     if (existing) {
         existing.qty += 1;
     } else {
-        cart.push({ id: 999, name_ar: defaultTexts.upsellName, name_en: defaultTexts.upsellName, price: defaultTexts.upsellPrice, qty: 1 });
+        cart.push({
+            id: 999,
+            name_ar: defaultTexts.upsellName,
+            name_en: defaultTexts.upsellName,
+            price: Number(defaultTexts.upsellPrice),
+            qty: 1
+        });
     }
     saveAndRenderCart();
+    showToast(currentLang === 'ar' ? 'تمت إضافة العينة المقترحة للسلة ✨' : 'Added discovery sample to cart ✨', 'success');
 }
 
-// Remove from Cart
 function removeFromCart(id) {
     cart = cart.filter(item => item.id !== id);
     saveAndRenderCart();
 }
 
-// Save Cart State & Update Drawer UI
 function saveAndRenderCart() {
     localStorage.setItem('mario_cart', JSON.stringify(cart));
     const countEl = document.getElementById('cart-count');
@@ -450,24 +989,28 @@ function saveAndRenderCart() {
 
     if (!itemsEl) return;
     if (cart.length === 0) {
-        itemsEl.innerHTML = `<p class="text-zinc-500 text-sm text-center py-6">${currentLang === 'ar' ? 'السلة فارغة حالياً' : 'Your cart is empty'}</p>`;
+        itemsEl.innerHTML = `<p class="text-zinc-500 text-sm text-center py-8">${currentLang === 'ar' ? 'السلة فارغة حالياً — اختر عطرك المفضل!' : 'Your cart is empty — pick your signature scent!'}</p>`;
         return;
     }
 
     itemsEl.innerHTML = cart.map(item => `
-        <div class="flex justify-between items-center bg-zinc-900 p-3 rounded-xl border border-zinc-800">
-            <div>
-                <p class="text-sm font-bold">${currentLang === 'ar' ? item.name_ar : item.name_en}</p>
-                <p class="text-xs text-zinc-400">${item.price} EGP × ${item.qty}</p>
+        <div class="flex justify-between items-center bg-black/50 p-3.5 rounded-2xl border border-white/10 gap-3">
+            <div class="min-w-0">
+                <p class="text-sm font-bold text-white truncate">${escapeHtml(currentLang === 'ar' ? item.name_ar : item.name_en)}</p>
+                <p class="text-xs gold-text font-semibold mt-0.5">${Number(item.price) * item.qty} EGP <span class="text-zinc-500 font-normal">(${Number(item.price)} × ${item.qty})</span></p>
             </div>
-            <button onclick="removeFromCart(${item.id})" class="text-red-400 text-xs hover:underline">
-                ${currentLang === 'ar' ? 'حذف' : 'Remove'}
-            </button>
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center bg-white/5 border border-white/10 rounded-lg overflow-hidden">
+                    <button type="button" onclick="updateCartQty(${item.id}, -1)" class="px-2.5 py-1 text-xs hover:bg-white/10 text-zinc-200">-</button>
+                    <span class="px-2 text-xs font-bold text-white">${item.qty}</span>
+                    <button type="button" onclick="updateCartQty(${item.id}, 1)" class="px-2.5 py-1 text-xs hover:bg-white/10 text-zinc-200">+</button>
+                </div>
+                <button type="button" onclick="removeFromCart(${item.id})" class="text-red-400 hover:text-red-300 text-xs px-1.5" title="${currentLang === 'ar' ? 'حذف' : 'Remove'}">✕</button>
+            </div>
         </div>
     `).join('');
 }
 
-// Toggle Cart Open/Closed
 function toggleCart(forceOpen = false) {
     const drawer = document.getElementById('cart-drawer');
     if (!drawer) return;
@@ -476,11 +1019,10 @@ function toggleCart(forceOpen = false) {
     else drawer.classList.toggle('hidden');
 }
 
-// Checkout and Submit Order
 function submitOrder(e) {
     e.preventDefault();
     if (cart.length === 0) {
-        alert(currentLang === 'ar' ? 'أضف منتجات للسلة أولاً!' : 'Cart is empty!');
+        showToast(currentLang === 'ar' ? 'أضف منتجات للسلة أولاً!' : 'Cart is empty!', 'error');
         return;
     }
 
@@ -495,12 +1037,12 @@ function submitOrder(e) {
         : 'الدفع عند الاستلام (Cash on Delivery)';
 
     const now = new Date();
-    const formattedDate = now.toLocaleDateString('ar-EG', { 
-        year: 'numeric', 
-        month: 'short', 
-        day: 'numeric', 
-        hour: '2-digit', 
-        minute: '2-digit' 
+    const formattedDate = now.toLocaleDateString('ar-EG', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
     });
 
     const orderTotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
@@ -554,59 +1096,112 @@ ${itemsDetailText}
     cart = [];
     saveAndRenderCart();
     renderProducts();
+    renderScentFinder();
     if (isOwnerAuthenticated()) renderAdmin();
     toggleCart();
     e.target.reset();
     handlePaymentChange();
 
-    const waWindow = window.open(waUrl, '_blank');
-    if (!waWindow || waWindow.closed || typeof waWindow.closed === 'undefined') {
-        window.location.href = waUrl;
-    }
+    showOrderSuccessModal(newOrder, waUrl);
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
 }
 
-// Switch between Storefront and Protected Admin Dashboard
+function showOrderSuccessModal(order, waUrl) {
+    const modal = document.getElementById('order-success-modal');
+    const idEl = document.getElementById('order-success-id');
+    const summaryEl = document.getElementById('order-success-summary');
+    const waLinkEl = document.getElementById('order-success-wa-link');
+    if (!modal) return;
+
+    if (idEl) idEl.innerText = `${order.id} • ${order.date}`;
+    if (summaryEl) {
+        summaryEl.innerHTML = `
+            <p><strong class="text-zinc-400">${currentLang === 'ar' ? 'العميل:' : 'Customer:'}</strong> ${escapeHtml(order.customer)}</p>
+            <p><strong class="text-zinc-400">${currentLang === 'ar' ? 'المنتجات:' : 'Items:'}</strong> ${escapeHtml(order.items)}</p>
+            <p><strong class="text-zinc-400">${currentLang === 'ar' ? 'الإجمالي:' : 'Total:'}</strong> <span class="gold-text font-bold">${order.total} EGP</span></p>
+        `;
+    }
+    if (waLinkEl) waLinkEl.href = waUrl;
+    modal.classList.remove('hidden');
+}
+
+function closeOrderSuccessModal() {
+    const modal = document.getElementById('order-success-modal');
+    if (modal) modal.classList.add('hidden');
+}
+
+// ==========================================
+// NAVIGATION & ADMIN TABS
+// ==========================================
+
 function switchView(view) {
-    if (view === 'admin') {
-        if (!isOwnerAuthenticated()) {
-            openAdminAuth();
-            return;
-        }
+    if (view === 'admin' && !isOwnerAuthenticated()) {
+        openAdminAuth();
+        return;
     }
     const storeView = document.getElementById('store-view');
     const adminView = document.getElementById('admin-view');
     if (storeView) storeView.classList.toggle('hidden', view !== 'store');
     if (adminView) adminView.classList.toggle('hidden', view !== 'admin');
-    if (view === 'admin') renderAdmin();
+    if (view === 'admin') {
+        renderAdmin();
+        setAdminTab(currentAdminTab);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// Update Order Status
+function setAdminTab(tab) {
+    currentAdminTab = tab;
+    document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.admintab === tab);
+    });
+
+    const secCloud = document.getElementById('admin-sec-cloud');
+    const secStats = document.getElementById('admin-sec-stats');
+    const secSettings = document.getElementById('admin-sec-settings');
+    const secProdForm = document.getElementById('admin-sec-product-form');
+    const secProdTable = document.getElementById('admin-sec-products-table');
+    const secOrders = document.getElementById('admin-sec-orders');
+
+    const showAll = tab === 'all';
+    if (secCloud) secCloud.classList.toggle('hidden', !(showAll || tab === 'settings'));
+    if (secStats) secStats.classList.toggle('hidden', !showAll);
+    if (secSettings) secSettings.classList.toggle('hidden', !(showAll || tab === 'settings'));
+    if (secProdForm) secProdForm.classList.toggle('hidden', !(showAll || tab === 'products'));
+    if (secProdTable) secProdTable.classList.toggle('hidden', !(showAll || tab === 'products'));
+    if (secOrders) secOrders.classList.toggle('hidden', !(showAll || tab === 'orders'));
+}
+
+// ==========================================
+// ADMIN ORDERS & INVENTORY MANAGEMENT
+// ==========================================
+
 function updateOrderStatus(orderId, newStatus) {
     const order = orders.find(o => o.id === orderId);
     if (order) {
         order.status = newStatus;
         localStorage.setItem('mario_orders', JSON.stringify(orders));
         renderAdmin();
+        showToast(`تم تحديث حالة الطلب ${orderId}`, 'gold');
     }
 }
 
-// Delete Single Order
 function deleteOrder(orderId) {
-    const confirmMsg = currentLang === 'ar' 
-        ? `هل أنت متأكد من حذف الطلب رقم ${orderId} نهائياً؟` 
+    const confirmMsg = currentLang === 'ar'
+        ? `هل أنت متأكد من حذف الطلب رقم ${orderId} نهائياً؟`
         : `Are you sure you want to permanently delete order ${orderId}?`;
-    
+
     if (!confirm(confirmMsg)) return;
 
     orders = orders.filter(o => o.id !== orderId);
     localStorage.setItem('mario_orders', JSON.stringify(orders));
     renderAdmin();
+    showToast(`تم حذف الطلب ${orderId}`, 'gold');
 }
 
-// Clear All Orders
 function clearAllOrders() {
     if (orders.length === 0) {
-        alert(currentLang === 'ar' ? 'سجل الطلبات فارغ بالفعل!' : 'Orders log is already empty!');
+        showToast(currentLang === 'ar' ? 'سجل الطلبات فارغ بالفعل!' : 'Orders log is already empty!', 'gold');
         return;
     }
 
@@ -619,17 +1214,15 @@ function clearAllOrders() {
     orders = [];
     localStorage.setItem('mario_orders', JSON.stringify(orders));
     renderAdmin();
-    alert(currentLang === 'ar' ? 'تم مسح سجل الطلبات بالكامل.' : 'All orders cleared successfully.');
+    showToast(currentLang === 'ar' ? 'تم مسح سجل الطلبات بالكامل.' : 'All orders cleared successfully.', 'success');
 }
 
-// Message Customer on WhatsApp
 function contactCustomerWhatsApp(phone, orderId) {
     const num = cleanWhatsAppNumber(phone);
     const msg = encodeURIComponent(`مرحباً بك من متجر ${LOCKED_BRAND.brandLogo} للعطور! بخصوص طلبك رقم ${orderId}، نود إخبارك بأنه تم استلامه وجاري تجهيزه.`);
-    window.open(`https://api.whatsapp.com/send?phone=${num}&text=${msg}`, '_blank');
+    window.open(`https://api.whatsapp.com/send?phone=${num}&text=${msg}`, '_blank', 'noopener,noreferrer');
 }
 
-// Quick Inline Price & Stock Update from Products Table
 function quickUpdateProduct(id, field, value) {
     const prod = products.find(p => p.id === id);
     if (!prod) return;
@@ -638,13 +1231,15 @@ function quickUpdateProduct(id, field, value) {
     prod[field] = numVal;
     localStorage.setItem('mario_products', JSON.stringify(products));
     renderProducts();
+    renderScentFinder();
     updateDashboardStatsOnly();
     pushStoreDataToCloud();
+    showToast('تم حفظ التعديل ومزامنته سحابياً ✓', 'success');
 }
 
 function updateDashboardStatsOnly() {
-    const totalSales = orders.reduce((sum, o) => sum + o.total, 0);
-    const totalStock = products.reduce((sum, p) => sum + p.stock, 0);
+    const totalSales = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+    const totalStock = products.reduce((sum, p) => sum + Number(p.stock || 0), 0);
     const statSalesEl = document.getElementById('stat-total-sales');
     const statOrdersEl = document.getElementById('stat-total-orders');
     const statStockEl = document.getElementById('stat-total-stock');
@@ -653,7 +1248,6 @@ function updateDashboardStatsOnly() {
     if (statStockEl) statStockEl.innerText = totalStock;
 }
 
-// Render Admin Dashboard
 function renderAdmin() {
     updateDashboardStatsOnly();
     updateCloudStatusBadge();
@@ -661,14 +1255,13 @@ function renderAdmin() {
     const cloudInput = document.getElementById('cloud-endpoint-input');
     if (cloudInput) cloudInput.value = cloudEndpoint;
 
-    // Populate only permitted editable fields
     const fieldMap = {
         'edit-hero-sub': defaultTexts.heroSub,
         'edit-upsell-name': defaultTexts.upsellName,
         'edit-upsell-price': defaultTexts.upsellPrice,
         'edit-vf-wallet': vfWallet,
         'edit-owner-pass': ownerPassword,
-        'edit-owner-whatsapp': ownerWhatsApp === '201284955769' ? '01284955769' : ownerWhatsApp
+        'edit-owner-whatsapp': formatDisplayPhone(ownerWhatsApp)
     };
 
     Object.entries(fieldMap).forEach(([id, val]) => {
@@ -678,46 +1271,50 @@ function renderAdmin() {
 
     updateWhatsAppLinks();
 
-    // Render Admin Products Table with Direct Inline Price & Stock Inputs
+    // Render Admin Products Table
     const prodTbody = document.getElementById('admin-products-table');
     if (prodTbody) {
         prodTbody.innerHTML = products.length ? products.map(p => `
             <tr>
-                <td class="py-3 font-bold">${p.name_ar} <span class="text-xs text-zinc-500">(${p.size || '100ml'})</span></td>
-                <td class="py-3 text-xs uppercase text-zinc-400">${p.category}</td>
+                <td class="py-3 font-bold text-white">${escapeHtml(p.name_ar)} <span class="text-xs text-zinc-500 font-normal">(${escapeHtml(p.size || '50ml')})</span></td>
+                <td class="py-3 text-xs uppercase text-zinc-400">${escapeHtml(p.category)}</td>
                 <td class="py-3">
                     <div class="flex items-center gap-1">
-                        <input type="number" value="${p.price}" onchange="quickUpdateProduct(${p.id}, 'price', this.value)" class="w-20 bg-zinc-900 border border-zinc-700 focus:border-[#D4AF37] rounded px-2 py-1 text-xs gold-text font-bold outline-none">
+                        <input type="number" min="0" value="${Number(p.price)}" onchange="quickUpdateProduct(${p.id}, 'price', this.value)" class="w-20 bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-lg px-2 py-1 text-xs gold-text font-bold outline-none">
                         <span class="text-xs text-zinc-500">EGP</span>
                     </div>
                 </td>
                 <td class="py-3">
-                    <input type="number" value="${p.stock}" onchange="quickUpdateProduct(${p.id}, 'stock', this.value)" class="w-16 bg-zinc-900 border border-zinc-700 focus:border-[#D4AF37] rounded px-2 py-1 text-xs text-white outline-none">
+                    <input type="number" min="0" value="${Number(p.stock)}" onchange="quickUpdateProduct(${p.id}, 'stock', this.value)" class="w-16 bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-lg px-2 py-1 text-xs text-white outline-none">
                 </td>
                 <td class="py-3 flex gap-2">
-                    <button onclick="editProduct(${p.id})" class="text-xs bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 rounded text-amber-300">تعديل كامل</button>
-                    <button onclick="deleteProduct(${p.id})" class="text-xs bg-red-950/50 hover:bg-red-900/60 px-2.5 py-1 rounded text-red-400">حذف</button>
+                    <button onclick="editProduct(${p.id})" class="text-xs bg-white/5 hover:bg-white/10 border border-white/10 px-2.5 py-1 rounded-lg text-amber-300 transition">تعديل كامل</button>
+                    <button onclick="deleteProduct(${p.id})" class="text-xs bg-red-950/50 hover:bg-red-900/60 border border-red-900/50 px-2.5 py-1 rounded-lg text-red-400 transition">حذف</button>
                 </td>
             </tr>
         `).join('') : `<tr><td colspan="5" class="py-6 text-center text-zinc-500">لا توجد عطور مضافة بعد</td></tr>`;
     }
 
-    // Render Orders Table
+    // Filter & Render Orders Table
+    const orderFilterEl = document.getElementById('admin-order-filter');
+    const orderFilter = orderFilterEl ? orderFilterEl.value : 'all';
+    const filteredOrders = orderFilter === 'all' ? orders : orders.filter(o => o.status === orderFilter);
+
     const tbody = document.getElementById('orders-table-body');
     if (tbody) {
-        tbody.innerHTML = orders.length ? orders.map(o => `
+        tbody.innerHTML = filteredOrders.length ? filteredOrders.map(o => `
             <tr>
                 <td class="py-3 font-mono gold-text">
-                    ${o.id}<br>
-                    <span class="text-[10px] text-zinc-500">${o.date || ''}</span>
+                    ${escapeHtml(o.id)}<br>
+                    <span class="text-[10px] text-zinc-500">${escapeHtml(o.date || '')}</span>
                 </td>
-                <td class="py-3 font-bold">${o.customer}</td>
-                <td class="py-3 text-xs text-zinc-400">${o.phone}<br>${o.address}</td>
-                <td class="py-3 text-xs text-zinc-300 max-w-xs">${o.items}</td>
-                <td class="py-3 font-bold gold-text whitespace-nowrap">${o.total} EGP</td>
-                <td class="py-3 text-xs text-zinc-300">${o.payment || ''}</td>
+                <td class="py-3 font-bold text-white">${escapeHtml(o.customer)}</td>
+                <td class="py-3 text-xs text-zinc-400">${escapeHtml(o.phone)}<br>${escapeHtml(o.address)}</td>
+                <td class="py-3 text-xs text-zinc-300 max-w-xs">${escapeHtml(o.items)}</td>
+                <td class="py-3 font-bold gold-text whitespace-nowrap">${Number(o.total)} EGP</td>
+                <td class="py-3 text-xs text-zinc-300">${escapeHtml(o.payment || '')}</td>
                 <td class="py-3">
-                    <select onchange="updateOrderStatus('${o.id}', this.value)" class="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs text-amber-300 outline-none">
+                    <select onchange="updateOrderStatus('${escapeHtml(o.id)}', this.value)" class="bg-black/70 border border-white/10 rounded-lg px-2 py-1 text-xs text-amber-300 outline-none">
                         <option value="جديد (قيد المراجعة)" ${o.status === 'جديد (قيد المراجعة)' ? 'selected' : ''}>جديد (قيد المراجعة)</option>
                         <option value="تم التأكيد" ${o.status === 'تم التأكيد' ? 'selected' : ''}>تم التأكيد</option>
                         <option value="جاري الشحن" ${o.status === 'جاري الشحن' ? 'selected' : ''}>جاري الشحن</option>
@@ -727,38 +1324,58 @@ function renderAdmin() {
                 </td>
                 <td class="py-3">
                     <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                        <button onclick="contactCustomerWhatsApp('${o.phone}', '${o.id}')" class="text-xs bg-emerald-950/60 text-emerald-300 border border-emerald-800 hover:bg-emerald-900 px-2.5 py-1.5 rounded flex items-center gap-1 transition" title="مراسلة الزبون على واتسابه">
+                        <button onclick="contactCustomerWhatsApp('${escapeHtml(o.phone)}', '${escapeHtml(o.id)}')" class="text-xs bg-emerald-950/60 text-emerald-300 border border-emerald-800 hover:bg-emerald-900 px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition" title="مراسلة الزبون على واتسابه">
                             <span>💬</span> <span>مراسلة</span>
                         </button>
-                        <button onclick="deleteOrder('${o.id}')" class="text-xs bg-red-950/60 hover:bg-red-900/80 text-red-400 border border-red-800/80 px-2 py-1.5 rounded flex items-center gap-1 transition" title="حذف هذا الطلب">
+                        <button onclick="deleteOrder('${escapeHtml(o.id)}')" class="text-xs bg-red-950/60 hover:bg-red-900/80 text-red-400 border border-red-800/80 px-2 py-1.5 rounded-lg flex items-center gap-1 transition" title="حذف هذا الطلب">
                             <span>🗑️</span> <span>حذف</span>
                         </button>
                     </div>
                 </td>
             </tr>
-        `).join('') : `<tr><td colspan="8" class="py-8 text-center text-zinc-500">لا توجد طلبات مسجلة حالياً (السجل فارغ)</td></tr>`;
+        `).join('') : `<tr><td colspan="8" class="py-8 text-center text-zinc-500">لا توجد طلبات مطابقة حالياً</td></tr>`;
     }
 }
 
-// Save or Update Product
+// ==========================================
+// PRODUCT ADD / EDIT / DELETE
+// ==========================================
+
+function previewProductImage(event) {
+    const file = event.target && event.target.files && event.target.files[0];
+    const wrap = document.getElementById('new-image-preview-wrap');
+    const img = document.getElementById('new-image-preview');
+    if (!file || !wrap || !img) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+        img.src = ev.target.result;
+        wrap.classList.remove('hidden');
+        wrap.classList.add('flex');
+    };
+    reader.readAsDataURL(file);
+}
+
 function saveProduct(e) {
     e.preventDefault();
     const editId = document.getElementById('edit-prod-id').value;
     const fileInput = document.getElementById('new-image-file');
 
     const finalizeSave = (imgBase64) => {
+        const cat = document.getElementById('new-cat').value;
+        const catColor = cat === 'women' ? 'from-rose-950/60 to-black' : cat === 'men' ? 'from-amber-950/60 to-black' : 'from-zinc-800 to-black';
+
         const prodData = {
             id: editId ? Number(editId) : Date.now(),
-            name_ar: document.getElementById('new-name-ar').value,
-            name_en: document.getElementById('new-name-en').value || document.getElementById('new-name-ar').value,
+            name_ar: document.getElementById('new-name-ar').value.trim(),
+            name_en: document.getElementById('new-name-en').value.trim() || document.getElementById('new-name-ar').value.trim(),
             price: Number(document.getElementById('new-price').value),
             stock: Number(document.getElementById('new-stock').value),
-            category: document.getElementById('new-cat').value,
-            size: document.getElementById('new-size').value || "100ml EDP",
-            notes_ar: document.getElementById('new-notes-ar').value,
-            notes_en: document.getElementById('new-notes-en').value || document.getElementById('new-notes-ar').value,
+            category: cat,
+            size: document.getElementById('new-size').value.trim() || "100ml EDP",
+            notes_ar: document.getElementById('new-notes-ar').value.trim(),
+            notes_en: document.getElementById('new-notes-en').value.trim() || document.getElementById('new-notes-ar').value.trim(),
             image: imgBase64,
-            color: "from-zinc-800 to-black"
+            color: catColor
         };
 
         if (editId) {
@@ -773,10 +1390,11 @@ function saveProduct(e) {
 
         localStorage.setItem('mario_products', JSON.stringify(products));
         renderProducts();
+        renderScentFinder();
         renderAdmin();
         resetProductForm();
         pushStoreDataToCloud();
-        alert(editId ? 'تم تعديل العطر ونشره بنجاح!' : 'تمت إضافة العطر للمتجر ونشره بنجاح!');
+        showToast(editId ? 'تم تعديل العطر ونشره بنجاح!' : 'تمت إضافة العطر للمتجر ونشره بنجاح!', 'success');
     };
 
     if (fileInput && fileInput.files && fileInput.files[0]) {
@@ -790,10 +1408,10 @@ function saveProduct(e) {
     }
 }
 
-// Populate Product Form for Editing
 function editProduct(id) {
     const p = products.find(item => item.id === id);
     if (!p) return;
+    setAdminTab('products');
     document.getElementById('edit-prod-id').value = p.id;
     document.getElementById('new-name-ar').value = p.name_ar;
     document.getElementById('new-name-en').value = p.name_en;
@@ -804,13 +1422,23 @@ function editProduct(id) {
     document.getElementById('new-notes-ar').value = p.notes_ar;
     document.getElementById('new-notes-en').value = p.notes_en;
 
+    const wrap = document.getElementById('new-image-preview-wrap');
+    const img = document.getElementById('new-image-preview');
+    if (p.image && wrap && img) {
+        img.src = p.image;
+        wrap.classList.remove('hidden');
+        wrap.classList.add('flex');
+    } else if (wrap) {
+        wrap.classList.add('hidden');
+        wrap.classList.remove('flex');
+    }
+
     document.getElementById('product-form-heading').innerText = 'تعديل بيانات العطر';
     document.getElementById('save-prod-btn').innerText = 'حفظ التعديلات';
     document.getElementById('cancel-edit-btn').classList.remove('hidden');
     document.getElementById('product-form').scrollIntoView({ behavior: 'smooth' });
 }
 
-// Reset Product Form
 function resetProductForm() {
     const form = document.getElementById('product-form');
     if (form) form.reset();
@@ -818,29 +1446,39 @@ function resetProductForm() {
     document.getElementById('product-form-heading').innerText = 'إضافة عطر جديد للمتجر';
     document.getElementById('save-prod-btn').innerText = 'إضافة العطر';
     document.getElementById('cancel-edit-btn').classList.add('hidden');
+    const wrap = document.getElementById('new-image-preview-wrap');
+    if (wrap) {
+        wrap.classList.add('hidden');
+        wrap.classList.remove('flex');
+    }
 }
 
-// Delete Product
 function deleteProduct(id) {
     if (!confirm('هل أنت متأكد من حذف هذا العطر؟')) return;
     products = products.filter(p => p.id !== id);
     localStorage.setItem('mario_products', JSON.stringify(products));
     renderProducts();
+    renderScentFinder();
     renderAdmin();
     pushStoreDataToCloud();
+    showToast('تم حذف العطر من المتجر', 'gold');
 }
 
-// Clear Demo Products
 function clearDemoProducts() {
     if (!confirm('سيتم مسح جميع العطور الحالية لتبدأ بإضافة عطورك من الصفر. هل أنت متأكد؟')) return;
     products = [];
     localStorage.setItem('mario_products', JSON.stringify(products));
     renderProducts();
+    renderScentFinder();
     renderAdmin();
     pushStoreDataToCloud();
+    showToast('تم مسح جميع العطور', 'gold');
 }
 
-// Export JSON Backup
+// ==========================================
+// SETTINGS, BACKUP & THEME
+// ==========================================
+
 function exportBackup() {
     const data = {
         ownerPassword,
@@ -857,17 +1495,18 @@ function exportBackup() {
     a.href = url;
     a.download = 'MARIO_Store_Backup.json';
     a.click();
+    URL.revokeObjectURL(url);
+    showToast('تم تنزيل النسخة الاحتياطية بنجاح 💾', 'success');
 }
 
-// Dynamic Theme Accent Color Change
 function changeThemeColor(hex) {
     savedThemeColor = hex;
     localStorage.setItem('mario_theme_color', hex);
     document.documentElement.style.setProperty('--primary-gold', hex);
     pushStoreDataToCloud();
+    showToast('تم تحديث لون الهوية', 'success');
 }
 
-// Save Permitted Store Settings (Ignores any locked brand identity fields)
 function saveStoreSettings() {
     const newWhatsApp = document.getElementById('edit-owner-whatsapp').value.trim();
     const newPass = document.getElementById('edit-owner-pass').value.trim();
@@ -876,7 +1515,7 @@ function saveStoreSettings() {
     if (newWhatsApp) {
         ownerWhatsApp = cleanWhatsAppNumber(newWhatsApp);
         localStorage.setItem('mario_owner_whatsapp', ownerWhatsApp);
-        document.getElementById('edit-owner-whatsapp').value = ownerWhatsApp.startsWith('20') ? '0' + ownerWhatsApp.substring(2) : ownerWhatsApp;
+        document.getElementById('edit-owner-whatsapp').value = formatDisplayPhone(ownerWhatsApp);
     }
     if (newPass) {
         ownerPassword = newPass;
@@ -911,10 +1550,9 @@ function saveStoreSettings() {
     updateWhatsAppLinks();
     renderProducts();
     pushStoreDataToCloud();
-    alert(currentLang === 'ar' ? 'تم حفظ الإعدادات ومزامنتها بنجاح!' : 'Settings saved & synced successfully!');
+    showToast(currentLang === 'ar' ? 'تم حفظ الإعدادات ومزامنتها بنجاح!' : 'Settings saved & synced successfully!', 'success');
 }
 
-// Import JSON Backup (Respects locked brand identity)
 function importBackup(e) {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -942,7 +1580,8 @@ function importBackup(e) {
                 }
             }
             if (data.themeColor) {
-                changeThemeColor(data.themeColor);
+                savedThemeColor = data.themeColor;
+                localStorage.setItem('mario_theme_color', savedThemeColor);
             }
             if (data.vfWallet) {
                 vfWallet = data.vfWallet;
@@ -954,22 +1593,22 @@ function importBackup(e) {
             }
             applyCustomTexts();
             renderProducts();
+            renderScentFinder();
             if (isOwnerAuthenticated()) renderAdmin();
             pushStoreDataToCloud();
-            alert('تم استيراد المنتجات والإعدادات ومزامنتها بنجاح!');
+            showToast('تم استيراد المنتجات والإعدادات ومزامنتها بنجاح!', 'success');
         } catch (err) {
-            alert('عفواً، الملف الذي اخترته غير صالح أو به خطأ في التنسيق.');
+            showToast('عفواً، الملف الذي اخترته غير صالح أو به خطأ في التنسيق.', 'error');
         }
     };
     reader.readAsText(file);
     e.target.value = '';
 }
 
-// Copy Updated Products Code for Static Hosting
 function copyProductsCode() {
     const code = `const defaultProducts = ${JSON.stringify(products, null, 2)};`;
     navigator.clipboard.writeText(code).then(() => {
-        alert('تم نسخ كود المنتجات الحالي إلى الحافظة!\nيمكنك لصقه في ملف script.js في أي وقت.');
+        showToast('تم نسخ كود المنتجات إلى الحافظة 📋', 'success');
     }).catch(() => {
         prompt('انسخ كود المنتجات يدوياً:', code);
     });
@@ -978,6 +1617,7 @@ function copyProductsCode() {
 // ==========================================
 // CLOUD SYNC SYSTEM (FIREBASE REALTIME DB)
 // ==========================================
+
 function formatFirebaseUrl(rawUrl) {
     let url = (rawUrl || '').trim();
     if (!url) return '';
@@ -1001,7 +1641,7 @@ function saveCloudEndpoint() {
     if (formattedUrl) {
         pushStoreDataToCloud(true);
     } else {
-        alert('تم فصل المزامنة السحابية والعودة للتخزين المحلي فقط.');
+        showToast('تم فصل المزامنة السحابية والعودة للتخزين المحلي فقط.', 'gold');
     }
 }
 
@@ -1017,7 +1657,6 @@ function updateCloudStatusBadge() {
     }
 }
 
-// Push permitted store data to cloud (Locked texts are never overwritten)
 function pushStoreDataToCloud(showAlert = false) {
     if (!cloudEndpoint) return;
     const payload = {
@@ -1036,22 +1675,20 @@ function pushStoreDataToCloud(showAlert = false) {
     })
     .then(res => {
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        if (showAlert) alert('✅ تم الربط والمزامنة مع السحابة بنجاح! أي تعديل تعمله الآن سيظهر لكل الزوار فوراً.');
+        if (showAlert) showToast('✅ تم الربط والمزامنة مع السحابة بنجاح!', 'success');
     })
     .catch(err => {
         console.error('Cloud Sync Error:', err);
-        if (showAlert) alert('❌ تعذر الاتصال بالسحابة. تأكد من صحة رابط Firebase وأن قواعد القراءة والكتابة (Rules) مفعلة.');
+        if (showAlert) showToast('❌ تعذر الاتصال بالسحابة. تأكد من رابط Firebase و Rules.', 'error');
     });
 }
 
-// Fetch live store data from cloud for visitors (If cloud is empty on first run, seed it automatically)
 function fetchStoreDataFromCloud(showAlert = false) {
     if (!cloudEndpoint) return;
     fetch(cloudEndpoint)
         .then(res => res.json())
         .then(data => {
             if (!data) {
-                // First time connection when Firebase node is null: push current products & settings
                 pushStoreDataToCloud(false);
                 return;
             }
@@ -1093,16 +1730,20 @@ function fetchStoreDataFromCloud(showAlert = false) {
             applyCustomTexts();
             updateWhatsAppLinks();
             renderProducts();
+            renderScentFinder();
             if (isOwnerAuthenticated()) renderAdmin();
-            if (showAlert) alert('✅ تم سحب أحدث البيانات من السحابة بنجاح!');
+            if (showAlert) showToast('✅ تم سحب أحدث البيانات من السحابة بنجاح!', 'success');
         })
         .catch(err => {
             console.log('Offline or Cloud Fetch Error, using local data.', err);
-            if (showAlert) alert('❌ تعذر سحب البيانات من السحابة. تأكد من الاتصال بالإنترنت وصحة الرابط.');
+            if (showAlert) showToast('❌ تعذر سحب البيانات من السحابة.', 'error');
         });
 }
 
-// Multi-language Toggle (Arabic / English)
+// ==========================================
+// MULTI-LANGUAGE TOGGLE (AR / EN)
+// ==========================================
+
 function toggleLanguage() {
     currentLang = currentLang === 'ar' ? 'en' : 'ar';
     document.documentElement.lang = currentLang;
@@ -1116,6 +1757,13 @@ function toggleLanguage() {
             el.innerText = i18n[currentLang][key];
         }
     });
+
+    const searchInput = document.getElementById('product-search-input');
+    if (searchInput) {
+        searchInput.placeholder = currentLang === 'ar'
+            ? 'ابحث باسم العطر أو النوتات (مثال: فانيليا، عود، برغموت)...'
+            : 'Search by perfume name or notes (e.g., Vanilla, Oud, Bergamot)...';
+    }
 
     if (currentLang === 'en') {
         const heroTagEl = document.getElementById('hero-tag-display');
@@ -1133,17 +1781,31 @@ function toggleLanguage() {
     }
 
     updateWhatsAppLinks();
-    renderProducts();
+    renderProducts(currentFilter);
+    renderScentFinder();
     saveAndRenderCart();
 }
 
-// Initial Boot
+// ==========================================
+// INITIAL BOOT & KEYBOARD SHORTCUTS
+// ==========================================
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        closeProductDetail();
+        closeAdminAuth();
+        closeOrderSuccessModal();
+        const drawer = document.getElementById('cart-drawer');
+        if (drawer && !drawer.classList.contains('hidden')) toggleCart();
+    }
+});
+
 document.addEventListener('DOMContentLoaded', () => {
-    // Clean up any previously stored overrides for locked brand identity
     ['mario_brand_logo', 'mario_hero_tag', 'mario_hero_title', 'mario_hero_cta', 'mario_collection_title', 'mario_footer_sub'].forEach(k => localStorage.removeItem(k));
     applyCustomTexts();
     updateWhatsAppLinks();
-    renderProducts();
+    renderProducts('all');
+    renderScentFinder();
     saveAndRenderCart();
     handlePaymentChange();
     fetchStoreDataFromCloud();
