@@ -309,6 +309,47 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
+function hasValidImage(product) {
+    if (!product || !product.image) return false;
+    const img = String(product.image).trim();
+    return Boolean(img && img !== 'null' && img !== 'undefined');
+}
+
+function findProductById(id) {
+    return products.find(p => String(p.id) === String(id));
+}
+
+let pendingConfirmCallback = null;
+
+function openAppConfirm(message, onConfirm) {
+    const modal = document.getElementById('app-confirm-modal');
+    const msgEl = document.getElementById('app-confirm-message');
+    const okBtn = document.getElementById('app-confirm-ok-btn');
+    if (!modal || !msgEl || !okBtn) {
+        if (window.confirm(message) && typeof onConfirm === 'function') onConfirm();
+        return;
+    }
+    msgEl.innerText = message;
+    pendingConfirmCallback = onConfirm;
+    okBtn.onclick = () => {
+        const cb = pendingConfirmCallback;
+        closeAppConfirm();
+        if (typeof cb === 'function') cb();
+    };
+    modal.classList.remove('hidden');
+}
+
+function closeAppConfirm() {
+    const modal = document.getElementById('app-confirm-modal');
+    if (modal) modal.classList.add('hidden');
+    pendingConfirmCallback = null;
+}
+
+function markLocalDirty() {
+    localStorage.setItem('mario_local_dirty', 'true');
+    localStorage.setItem('mario_local_updated_at', String(Date.now()));
+}
+
 function showToast(message, type = 'gold') {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -656,16 +697,17 @@ function renderProducts(filter = currentFilter) {
                 ? `<span class="text-[10px] px-2.5 py-0.5 rounded-full bg-amber-950/80 border border-amber-600/60 text-amber-300 font-semibold">${currentLang === 'ar' ? `متبقي ${product.stock}` : `Only ${product.stock} left`}</span>`
                 : '';
 
-        const visualHtml = product.image
+        const visualHtml = hasValidImage(product)
             ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-700">`
             : renderBottleSvg(product, 'w-32 h-44');
 
+        const safeId = escapeHtml(String(product.id));
         const card = document.createElement('article');
         card.className = 'luxury-card rounded-3xl overflow-hidden flex flex-col justify-between group animate-fade-up';
         card.style.animationDelay = `${Math.min(idx * 60, 300)}ms`;
         card.innerHTML = `
             <div>
-                <div onclick="openProductDetail(${product.id})" class="cursor-pointer h-64 bg-gradient-to-b ${escapeHtml(product.color || 'from-zinc-900 to-black')} flex flex-col items-center justify-center relative overflow-hidden border-b border-white/5">
+                <div onclick="openProductDetail('${safeId}')" class="cursor-pointer h-64 bg-gradient-to-b ${escapeHtml(product.color || 'from-zinc-900 to-black')} flex flex-col items-center justify-center relative overflow-hidden border-b border-white/5">
                     <div class="hero-orb w-32 h-32 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-60 pointer-events-none"></div>
                     ${visualHtml}
                     <span class="absolute top-3.5 right-3.5 text-[11px] bg-black/75 backdrop-blur-md px-3 py-1 rounded-full text-zinc-200 border border-white/10 font-medium">
@@ -680,7 +722,7 @@ function renderProducts(filter = currentFilter) {
                 <div class="p-6">
                     <div class="flex justify-between items-start gap-3 mb-2">
                         <div>
-                            <h3 onclick="openProductDetail(${product.id})" class="cursor-pointer text-lg font-bold text-white group-hover:text-[#D4AF37] transition leading-snug">${escapeHtml(name)}</h3>
+                            <h3 onclick="openProductDetail('${safeId}')" class="cursor-pointer text-lg font-bold text-white group-hover:text-[#D4AF37] transition leading-snug">${escapeHtml(name)}</h3>
                             ${altName && altName !== name ? `<p class="text-[11px] text-zinc-500 mt-0.5 brand-font italic">${escapeHtml(altName)}</p>` : ''}
                         </div>
                         <span class="font-extrabold gold-text text-lg whitespace-nowrap">${Number(product.price)} <span class="text-xs font-semibold">EGP</span></span>
@@ -692,11 +734,11 @@ function renderProducts(filter = currentFilter) {
             </div>
 
             <div class="px-6 pb-6 flex items-center gap-2.5">
-                <button onclick="addToCart(${product.id})" ${product.stock === 0 ? 'disabled' : ''}
+                <button onclick="addToCart('${safeId}')" ${product.stock === 0 ? 'disabled' : ''}
                     class="btn-luxury flex-grow py-3 rounded-xl font-bold text-xs md:text-sm transition ${product.stock > 0 ? 'gold-bg text-black' : 'bg-zinc-800/80 text-zinc-500 cursor-not-allowed'}">
                     ${escapeHtml(btnText)}
                 </button>
-                <button type="button" onclick="openProductDetail(${product.id})" title="${escapeHtml(i18n[currentLang].details_btn)}"
+                <button type="button" onclick="openProductDetail('${safeId}')" title="${escapeHtml(i18n[currentLang].details_btn)}"
                     class="px-3.5 py-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-[#D4AF37]/60 text-zinc-300 hover:text-[#D4AF37] text-xs font-semibold transition shrink-0">
                     ✨
                 </button>
@@ -723,7 +765,7 @@ function filterProducts(cat) {
 // ==========================================
 
 function openProductDetail(id) {
-    const product = products.find(p => p.id === id);
+    const product = findProductById(id);
     if (!product) return;
 
     const modal = document.getElementById('product-detail-modal');
@@ -733,8 +775,9 @@ function openProductDetail(id) {
     const name = currentLang === 'ar' ? product.name_ar : (product.name_en || product.name_ar);
     const notesText = currentLang === 'ar' ? product.notes_ar : (product.notes_en || product.notes_ar);
     const parsed = parseFragranceNotes(notesText);
+    const safeId = escapeHtml(String(product.id));
 
-    const visualHtml = product.image
+    const visualHtml = hasValidImage(product)
         ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover min-h-[260px]">`
         : `<div class="py-10 flex items-center justify-center">${renderBottleSvg(product, 'w-40 h-52')}</div>`;
 
@@ -790,7 +833,7 @@ function openProductDetail(id) {
                 </div>
             </div>
 
-            <button onclick="addToCart(${product.id}); closeProductDetail();" ${product.stock === 0 ? 'disabled' : ''}
+            <button onclick="addToCart('${safeId}'); closeProductDetail();" ${product.stock === 0 ? 'disabled' : ''}
                 class="btn-luxury w-full py-3.5 rounded-xl font-bold text-sm transition ${product.stock > 0 ? 'gold-bg text-black' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}">
                 ${escapeHtml(product.stock > 0 ? i18n[currentLang].add_to_cart : i18n[currentLang].out_of_stock)}
             </button>
@@ -860,6 +903,7 @@ function renderScentFinder() {
     scored.sort((a, b) => b.score - a.score);
 
     const best = scored[0].product;
+    const bestSafeId = escapeHtml(String(best.id));
     const name = currentLang === 'ar' ? best.name_ar : (best.name_en || best.name_ar);
     const notes = currentLang === 'ar' ? best.notes_ar : (best.notes_en || best.notes_ar);
     const badgeLabel = currentLang === 'ar' ? 'أفضل ترشيح لك الآن' : 'Top Match For You';
@@ -871,17 +915,17 @@ function renderScentFinder() {
         </div>
         <div class="flex flex-col sm:flex-row items-center gap-5">
             <div class="w-28 h-32 rounded-2xl bg-gradient-to-b ${escapeHtml(best.color || 'from-zinc-900 to-black')} border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">
-                ${best.image ? `<img src="${escapeHtml(best.image)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover">` : renderBottleSvg(best, 'w-20 h-28')}
+                ${hasValidImage(best) ? `<img src="${escapeHtml(best.image)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover">` : renderBottleSvg(best, 'w-20 h-28')}
             </div>
             <div class="flex-grow text-center sm:text-start">
                 <h4 class="text-xl font-bold text-white mb-1">${escapeHtml(name)}</h4>
                 <p class="text-lg font-extrabold gold-text mb-2">${Number(best.price)} EGP</p>
                 <p class="text-xs text-zinc-400 leading-relaxed mb-4">${escapeHtml(notes)}</p>
                 <div class="flex flex-wrap gap-2 justify-center sm:justify-start">
-                    <button type="button" onclick="addToCart(${best.id})" ${best.stock === 0 ? 'disabled' : ''} class="btn-luxury gold-bg text-black font-bold text-xs px-5 py-2.5 rounded-xl">
+                    <button type="button" onclick="addToCart('${bestSafeId}')" ${best.stock === 0 ? 'disabled' : ''} class="btn-luxury gold-bg text-black font-bold text-xs px-5 py-2.5 rounded-xl">
                         ${escapeHtml(best.stock > 0 ? i18n[currentLang].add_to_cart : i18n[currentLang].out_of_stock)}
                     </button>
-                    <button type="button" onclick="openProductDetail(${best.id})" class="text-xs border border-white/15 bg-white/5 hover:border-[#D4AF37]/50 text-zinc-200 px-4 py-2.5 rounded-xl transition">
+                    <button type="button" onclick="openProductDetail('${bestSafeId}')" class="text-xs border border-white/15 bg-white/5 hover:border-[#D4AF37]/50 text-zinc-200 px-4 py-2.5 rounded-xl transition">
                         ${escapeHtml(i18n[currentLang].details_btn)}
                     </button>
                 </div>
@@ -895,13 +939,13 @@ function renderScentFinder() {
 // ==========================================
 
 function addToCart(id, qtyToAdd = 1) {
-    const product = products.find(p => p.id === id);
+    const product = findProductById(id);
     if (!product || product.stock <= 0) {
         showToast(currentLang === 'ar' ? 'عذراً، هذا العطر غير متوفر حالياً.' : 'Sorry, this perfume is out of stock.', 'error');
         return;
     }
 
-    const existing = cart.find(item => item.id === id);
+    const existing = cart.find(item => String(item.id) === String(id));
     const currentQty = existing ? existing.qty : 0;
     if (currentQty + qtyToAdd > product.stock) {
         showToast(currentLang === 'ar' ? `الحد الأقصى المتاح بالمخزون هو ${product.stock} زجاجات.` : `Maximum available stock is ${product.stock}.`, 'error');
@@ -927,11 +971,11 @@ function addToCart(id, qtyToAdd = 1) {
 }
 
 function updateCartQty(id, delta) {
-    const item = cart.find(i => i.id === id);
+    const item = cart.find(i => String(i.id) === String(id));
     if (!item) return;
 
-    if (delta > 0 && id !== 999) {
-        const prod = products.find(p => p.id === id);
+    if (delta > 0 && String(id) !== '999') {
+        const prod = findProductById(id);
         if (prod && item.qty + delta > prod.stock) {
             showToast(currentLang === 'ar' ? `المتاح في المخزون ${prod.stock} فقط` : `Only ${prod.stock} available in stock`, 'error');
             return;
@@ -940,7 +984,7 @@ function updateCartQty(id, delta) {
 
     item.qty += delta;
     if (item.qty <= 0) {
-        cart = cart.filter(i => i.id !== id);
+        cart = cart.filter(i => String(i.id) !== String(id));
     }
     saveAndRenderCart();
 }
@@ -963,7 +1007,7 @@ function addUpsellToCart() {
 }
 
 function removeFromCart(id) {
-    cart = cart.filter(item => item.id !== id);
+    cart = cart.filter(item => String(item.id) !== String(id));
     saveAndRenderCart();
 }
 
@@ -1002,11 +1046,11 @@ function saveAndRenderCart() {
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <div class="flex items-center bg-white/5 border border-white/10 rounded-lg overflow-hidden">
-                    <button type="button" onclick="updateCartQty(${item.id}, -1)" class="px-2.5 py-1 text-xs hover:bg-white/10 text-zinc-200">-</button>
+                    <button type="button" onclick="updateCartQty('${escapeHtml(String(item.id))}', -1)" class="px-2.5 py-1 text-xs hover:bg-white/10 text-zinc-200">-</button>
                     <span class="px-2 text-xs font-bold text-white">${item.qty}</span>
-                    <button type="button" onclick="updateCartQty(${item.id}, 1)" class="px-2.5 py-1 text-xs hover:bg-white/10 text-zinc-200">+</button>
+                    <button type="button" onclick="updateCartQty('${escapeHtml(String(item.id))}', 1)" class="px-2.5 py-1 text-xs hover:bg-white/10 text-zinc-200">+</button>
                 </div>
-                <button type="button" onclick="removeFromCart(${item.id})" class="text-red-400 hover:text-red-300 text-xs px-1.5" title="${currentLang === 'ar' ? 'حذف' : 'Remove'}">✕</button>
+                <button type="button" onclick="removeFromCart('${escapeHtml(String(item.id))}')" class="text-red-400 hover:text-red-300 text-xs px-1.5" title="${currentLang === 'ar' ? 'حذف' : 'Remove'}">✕</button>
             </div>
         </div>
     `).join('');
@@ -1192,12 +1236,12 @@ function deleteOrder(orderId) {
         ? `هل أنت متأكد من حذف الطلب رقم ${orderId} نهائياً؟`
         : `Are you sure you want to permanently delete order ${orderId}?`;
 
-    if (!confirm(confirmMsg)) return;
-
-    orders = orders.filter(o => o.id !== orderId);
-    localStorage.setItem('mario_orders', JSON.stringify(orders));
-    renderAdmin();
-    showToast(`تم حذف الطلب ${orderId}`, 'gold');
+    openAppConfirm(confirmMsg, () => {
+        orders = orders.filter(o => o.id !== orderId);
+        localStorage.setItem('mario_orders', JSON.stringify(orders));
+        renderAdmin();
+        showToast(`تم حذف الطلب ${orderId}`, 'gold');
+    });
 }
 
 function clearAllOrders() {
@@ -1210,12 +1254,12 @@ function clearAllOrders() {
         ? 'تحذير: هل أنت متأكد من مسح جميع الطلبات المسجلة بالكامل؟ لا يمكن التراجع عن هذا الإجراء.'
         : 'Warning: Are you sure you want to clear all recorded orders?';
 
-    if (!confirm(confirmMsg)) return;
-
-    orders = [];
-    localStorage.setItem('mario_orders', JSON.stringify(orders));
-    renderAdmin();
-    showToast(currentLang === 'ar' ? 'تم مسح سجل الطلبات بالكامل.' : 'All orders cleared successfully.', 'success');
+    openAppConfirm(confirmMsg, () => {
+        orders = [];
+        localStorage.setItem('mario_orders', JSON.stringify(orders));
+        renderAdmin();
+        showToast(currentLang === 'ar' ? 'تم مسح سجل الطلبات بالكامل.' : 'All orders cleared successfully.', 'success');
+    });
 }
 
 function contactCustomerWhatsApp(phone, orderId) {
@@ -1225,11 +1269,12 @@ function contactCustomerWhatsApp(phone, orderId) {
 }
 
 function quickUpdateProduct(id, field, value) {
-    const prod = products.find(p => p.id === id);
+    const prod = findProductById(id);
     if (!prod) return;
     const numVal = Number(value);
     if (isNaN(numVal) || numVal < 0) return;
     prod[field] = numVal;
+    markLocalDirty();
     localStorage.setItem('mario_products', JSON.stringify(products));
     renderProducts();
     renderScentFinder();
@@ -1274,17 +1319,20 @@ function renderAdmin() {
 
     const clearAllImgsBtn = document.getElementById('clear-all-images-btn');
     if (clearAllImgsBtn) {
-        clearAllImgsBtn.classList.toggle('hidden', !products.some(p => Boolean(p.image)));
+        clearAllImgsBtn.classList.toggle('hidden', !products.some(p => hasValidImage(p)));
     }
 
     // Render Admin Products Table
     const prodTbody = document.getElementById('admin-products-table');
     if (prodTbody) {
-        prodTbody.innerHTML = products.length ? products.map(p => `
+        prodTbody.innerHTML = products.length ? products.map(p => {
+            const safeId = escapeHtml(String(p.id));
+            const hasImg = hasValidImage(p);
+            return `
             <tr>
                 <td class="py-3 font-bold text-white">
                     <div class="flex items-center gap-2.5">
-                        ${p.image
+                        ${hasImg
                             ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name_ar)}" class="w-9 h-9 rounded-lg object-cover border border-white/15 shrink-0">`
                             : `<span class="w-9 h-9 rounded-lg bg-black/60 border border-white/10 flex items-center justify-center text-xs gold-text shrink-0" title="الشكل الافتراضي">🧴</span>`
                         }
@@ -1297,20 +1345,20 @@ function renderAdmin() {
                 <td class="py-3 text-xs uppercase text-zinc-400">${escapeHtml(p.category)}</td>
                 <td class="py-3">
                     <div class="flex items-center gap-1">
-                        <input type="number" min="0" value="${Number(p.price)}" onchange="quickUpdateProduct(${p.id}, 'price', this.value)" class="w-20 bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-lg px-2 py-1 text-xs gold-text font-bold outline-none">
+                        <input type="number" min="0" value="${Number(p.price)}" onchange="quickUpdateProduct('${safeId}', 'price', this.value)" class="w-20 bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-lg px-2 py-1 text-xs gold-text font-bold outline-none">
                         <span class="text-xs text-zinc-500">EGP</span>
                     </div>
                 </td>
                 <td class="py-3">
-                    <input type="number" min="0" value="${Number(p.stock)}" onchange="quickUpdateProduct(${p.id}, 'stock', this.value)" class="w-16 bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-lg px-2 py-1 text-xs text-white outline-none">
+                    <input type="number" min="0" value="${Number(p.stock)}" onchange="quickUpdateProduct('${safeId}', 'stock', this.value)" class="w-16 bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-lg px-2 py-1 text-xs text-white outline-none">
                 </td>
                 <td class="py-3 flex flex-wrap gap-2">
-                    <button onclick="editProduct(${p.id})" class="text-xs bg-white/5 hover:bg-white/10 border border-white/10 px-2.5 py-1 rounded-lg text-amber-300 transition">تعديل كامل</button>
-                    ${p.image ? `<button onclick="removeProductImage(${p.id})" class="text-xs bg-amber-950/50 hover:bg-amber-900/60 border border-amber-800/60 px-2.5 py-1 rounded-lg text-amber-200 transition">🖼️ حذف الصورة</button>` : ''}
-                    <button onclick="deleteProduct(${p.id})" class="text-xs bg-red-950/50 hover:bg-red-900/60 border border-red-900/50 px-2.5 py-1 rounded-lg text-red-400 transition">حذف</button>
+                    <button type="button" onclick="editProduct('${safeId}')" class="text-xs bg-white/5 hover:bg-white/10 border border-white/10 px-2.5 py-1 rounded-lg text-amber-300 transition">تعديل كامل</button>
+                    ${hasImg ? `<button type="button" onclick="removeProductImage('${safeId}')" class="text-xs bg-amber-950/50 hover:bg-amber-900/60 border border-amber-800/60 px-2.5 py-1 rounded-lg text-amber-200 transition">🖼️ حذف الصورة</button>` : ''}
+                    <button type="button" onclick="deleteProduct('${safeId}')" class="text-xs bg-red-950/50 hover:bg-red-900/60 border border-red-900/50 px-2.5 py-1 rounded-lg text-red-400 transition">حذف</button>
                 </td>
-            </tr>
-        `).join('') : `<tr><td colspan="5" class="py-6 text-center text-zinc-500">لا توجد عطور مضافة بعد</td></tr>`;
+            </tr>`;
+        }).join('') : `<tr><td colspan="5" class="py-6 text-center text-zinc-500">لا توجد عطور مضافة بعد</td></tr>`;
     }
 
     // Filter & Render Orders Table
@@ -1378,7 +1426,8 @@ function clearFormProductImage(silent = false) {
     const fileInput = document.getElementById('new-image-file');
     const wrap = document.getElementById('new-image-preview-wrap');
     const img = document.getElementById('new-image-preview');
-    const editId = document.getElementById('edit-prod-id').value;
+    const editIdEl = document.getElementById('edit-prod-id');
+    const editId = editIdEl ? editIdEl.value : '';
 
     if (fileInput) fileInput.value = '';
     if (img) img.src = '';
@@ -1390,7 +1439,17 @@ function clearFormProductImage(silent = false) {
     if (editId) {
         removeProductImageFlag = true;
         if (!silent) {
-            showToast('تمت إزالة الصورة — اضغط "حفظ التعديلات" لتأكيد الحذف.', 'gold');
+            const prod = findProductById(editId);
+            if (prod && hasValidImage(prod)) {
+                prod.image = '';
+                markLocalDirty();
+                localStorage.setItem('mario_products', JSON.stringify(products));
+                renderProducts();
+                renderScentFinder();
+                renderAdmin();
+                pushStoreDataToCloud();
+            }
+            showToast('تم حذف صورة العطر والعودة للزجاجة الافتراضية ✓', 'success');
         }
     }
 }
@@ -1403,9 +1462,10 @@ function saveProduct(e) {
     const finalizeSave = (imgBase64) => {
         const cat = document.getElementById('new-cat').value;
         const catColor = cat === 'women' ? 'from-rose-950/60 to-black' : cat === 'men' ? 'from-amber-950/60 to-black' : 'from-zinc-800 to-black';
+        const existingProd = editId ? findProductById(editId) : null;
 
         const prodData = {
-            id: editId ? Number(editId) : Date.now(),
+            id: existingProd ? existingProd.id : (editId || Date.now()),
             name_ar: document.getElementById('new-name-ar').value.trim(),
             name_en: document.getElementById('new-name-en').value.trim() || document.getElementById('new-name-ar').value.trim(),
             price: Number(document.getElementById('new-price').value),
@@ -1419,7 +1479,7 @@ function saveProduct(e) {
         };
 
         if (editId) {
-            const idx = products.findIndex(p => p.id === Number(editId));
+            const idx = products.findIndex(p => String(p.id) === String(editId));
             if (idx !== -1) {
                 if (!imgBase64) {
                     prodData.image = removeProductImageFlag ? '' : products[idx].image;
@@ -1430,6 +1490,7 @@ function saveProduct(e) {
             products.push(prodData);
         }
 
+        markLocalDirty();
         localStorage.setItem('mario_products', JSON.stringify(products));
         renderProducts();
         renderScentFinder();
@@ -1451,7 +1512,7 @@ function saveProduct(e) {
 }
 
 function editProduct(id) {
-    const p = products.find(item => item.id === id);
+    const p = findProductById(id);
     if (!p) return;
     setAdminTab('products');
     removeProductImageFlag = false;
@@ -1469,7 +1530,7 @@ function editProduct(id) {
 
     const wrap = document.getElementById('new-image-preview-wrap');
     const img = document.getElementById('new-image-preview');
-    if (p.image && wrap && img) {
+    if (hasValidImage(p) && wrap && img) {
         img.src = p.image;
         wrap.classList.remove('hidden');
         wrap.classList.add('flex');
@@ -1500,15 +1561,15 @@ function resetProductForm() {
 }
 
 function removeProductImage(id) {
-    const prod = products.find(p => p.id === id);
-    if (!prod || !prod.image) return;
-    if (!confirm('هل أنت متأكد من حذف صورة هذا العطر والعودة للشكل الافتراضي؟')) return;
+    const prod = findProductById(id);
+    if (!prod || !hasValidImage(prod)) return;
 
     prod.image = '';
+    markLocalDirty();
     localStorage.setItem('mario_products', JSON.stringify(products));
 
     const editIdEl = document.getElementById('edit-prod-id');
-    if (editIdEl && Number(editIdEl.value) === id) {
+    if (editIdEl && String(editIdEl.value) === String(id)) {
         clearFormProductImage(true);
     }
 
@@ -1520,44 +1581,49 @@ function removeProductImage(id) {
 }
 
 function clearAllProductImages() {
-    if (!products.some(p => Boolean(p.image))) return;
-    if (!confirm('هل أنت متأكد من حذف صور جميع العطور والعودة للزجاجة الافتراضية؟')) return;
+    if (!products.some(p => hasValidImage(p))) return;
+    openAppConfirm('هل أنت متأكد من حذف صور جميع العطور والعودة للزجاجة الافتراضية؟', () => {
+        products.forEach(p => { p.image = ''; });
+        markLocalDirty();
+        localStorage.setItem('mario_products', JSON.stringify(products));
 
-    products.forEach(p => { p.image = ''; });
-    localStorage.setItem('mario_products', JSON.stringify(products));
+        const editIdEl = document.getElementById('edit-prod-id');
+        if (editIdEl && editIdEl.value) {
+            clearFormProductImage(true);
+        }
 
-    const editIdEl = document.getElementById('edit-prod-id');
-    if (editIdEl && editIdEl.value) {
-        clearFormProductImage(true);
-    }
-
-    renderProducts();
-    renderScentFinder();
-    renderAdmin();
-    pushStoreDataToCloud();
-    showToast('تم حذف صور جميع العطور ومزامنة المتجر ✓', 'success');
+        renderProducts();
+        renderScentFinder();
+        renderAdmin();
+        pushStoreDataToCloud();
+        showToast('تم حذف صور جميع العطور ومزامنة المتجر ✓', 'success');
+    });
 }
 
 function deleteProduct(id) {
-    if (!confirm('هل أنت متأكد من حذف هذا العطر؟')) return;
-    products = products.filter(p => p.id !== id);
-    localStorage.setItem('mario_products', JSON.stringify(products));
-    renderProducts();
-    renderScentFinder();
-    renderAdmin();
-    pushStoreDataToCloud();
-    showToast('تم حذف العطر من المتجر', 'gold');
+    openAppConfirm('هل أنت متأكد من حذف هذا العطر؟', () => {
+        products = products.filter(p => String(p.id) !== String(id));
+        markLocalDirty();
+        localStorage.setItem('mario_products', JSON.stringify(products));
+        renderProducts();
+        renderScentFinder();
+        renderAdmin();
+        pushStoreDataToCloud();
+        showToast('تم حذف العطر من المتجر', 'gold');
+    });
 }
 
 function clearDemoProducts() {
-    if (!confirm('سيتم مسح جميع العطور الحالية لتبدأ بإضافة عطورك من الصفر. هل أنت متأكد؟')) return;
-    products = [];
-    localStorage.setItem('mario_products', JSON.stringify(products));
-    renderProducts();
-    renderScentFinder();
-    renderAdmin();
-    pushStoreDataToCloud();
-    showToast('تم مسح جميع العطور', 'gold');
+    openAppConfirm('سيتم مسح جميع العطور الحالية لتبدأ بإضافة عطورك من الصفر. هل أنت متأكد؟', () => {
+        products = [];
+        markLocalDirty();
+        localStorage.setItem('mario_products', JSON.stringify(products));
+        renderProducts();
+        renderScentFinder();
+        renderAdmin();
+        pushStoreDataToCloud();
+        showToast('تم مسح جميع العطور', 'gold');
+    });
 }
 
 // ==========================================
@@ -1760,6 +1826,7 @@ function pushStoreDataToCloud(showAlert = false) {
     })
     .then(res => {
         if (!res.ok) throw new Error('HTTP ' + res.status);
+        localStorage.removeItem('mario_local_dirty');
         if (showAlert) showToast('✅ تم الربط والمزامنة مع السحابة بنجاح!', 'success');
     })
     .catch(err => {
@@ -1770,6 +1837,10 @@ function pushStoreDataToCloud(showAlert = false) {
 
 function fetchStoreDataFromCloud(showAlert = false) {
     if (!cloudEndpoint) return;
+    if (!showAlert && localStorage.getItem('mario_local_dirty') === 'true') {
+        pushStoreDataToCloud(false);
+        return;
+    }
     fetch(cloudEndpoint)
         .then(res => res.json())
         .then(data => {
@@ -1812,6 +1883,7 @@ function fetchStoreDataFromCloud(showAlert = false) {
                     localStorage.setItem('mario_owner_whatsapp', ownerWhatsApp);
                 }
             }
+            localStorage.removeItem('mario_local_dirty');
             applyCustomTexts();
             updateWhatsAppLinks();
             renderProducts();
@@ -1877,6 +1949,7 @@ function toggleLanguage() {
 
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+        closeAppConfirm();
         closeProductDetail();
         closeAdminAuth();
         closeOrderSuccessModal();

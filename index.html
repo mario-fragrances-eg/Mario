@@ -613,6 +613,19 @@
         </div>
     </div>
 
+    <!-- IN-APP CONFIRMATION MODAL -->
+    <div id="app-confirm-modal" class="fixed inset-0 z-[65] hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4" onclick="if(event.target === this) closeAppConfirm()">
+        <div class="bg-[#121217] border border-[#D4AF37]/45 rounded-3xl p-6 md:p-7 w-full max-w-sm shadow-2xl text-center relative animate-fade-up">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-red-950/60 border border-red-500/40 flex items-center justify-center text-2xl">⚠️</div>
+            <h3 class="text-lg font-bold text-white mb-2">تأكيد الإجراء</h3>
+            <p id="app-confirm-message" class="text-xs md:text-sm text-zinc-300 leading-relaxed mb-6"></p>
+            <div class="flex gap-3">
+                <button type="button" id="app-confirm-ok-btn" class="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold py-2.5 rounded-xl text-xs md:text-sm transition">تأكيد</button>
+                <button type="button" onclick="closeAppConfirm()" class="flex-1 bg-white/5 hover:bg-white/10 border border-white/15 text-zinc-200 font-semibold py-2.5 rounded-xl text-xs md:text-sm transition">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ORDER SUCCESS MODAL -->
     <div id="order-success-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4" onclick="if(event.target === this) closeOrderSuccessModal()">
         <div class="bg-[#121217] border border-[#D4AF37]/45 rounded-3xl p-6 md:p-8 w-full max-w-md shadow-2xl text-center relative animate-fade-up">
