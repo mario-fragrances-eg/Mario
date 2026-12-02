@@ -553,6 +553,18 @@ function isOwnerAuthenticated() {
     return sessionStorage.getItem('mario_owner_authenticated') === 'true';
 }
 
+function clearAdminHash() {
+    if (window.location.hash.trim().toLowerCase() === '#admin') {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+}
+
+function handleAdminRoute() {
+    if (window.location.hash.trim().toLowerCase() === '#admin') {
+        openAdminAuth();
+    }
+}
+
 function openAdminAuth() {
     if (isOwnerAuthenticated()) {
         switchView('admin');
@@ -571,9 +583,10 @@ function openAdminAuth() {
     setTimeout(() => { if (input) input.focus(); }, 150);
 }
 
-function closeAdminAuth() {
+function closeAdminAuth(clearHash = true) {
     const modal = document.getElementById('admin-auth-modal');
     if (modal) modal.classList.add('hidden');
+    if (clearHash) clearAdminHash();
 }
 
 function toggleAuthPassVisibility() {
@@ -590,7 +603,7 @@ function handleAdminLogin(e) {
 
     if (entered === ownerPassword) {
         sessionStorage.setItem('mario_owner_authenticated', 'true');
-        closeAdminAuth();
+        closeAdminAuth(false);
         switchView('admin');
         showToast(currentLang === 'ar' ? 'أهلاً بك في لوحة تحكم المالك 👑' : 'Welcome to Owner Dashboard', 'success');
     } else {
@@ -1189,8 +1202,13 @@ function switchView(view) {
     if (storeView) storeView.classList.toggle('hidden', view !== 'store');
     if (adminView) adminView.classList.toggle('hidden', view !== 'admin');
     if (view === 'admin') {
+        if (window.location.hash.trim().toLowerCase() !== '#admin') {
+            history.replaceState(null, '', window.location.pathname + window.location.search + '#admin');
+        }
         renderAdmin();
         setAdminTab(currentAdminTab);
+    } else {
+        clearAdminHash();
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1958,6 +1976,8 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
+window.addEventListener('hashchange', handleAdminRoute);
+
 document.addEventListener('DOMContentLoaded', () => {
     ['mario_brand_logo', 'mario_hero_tag', 'mario_hero_title', 'mario_hero_cta', 'mario_collection_title', 'mario_footer_sub'].forEach(k => localStorage.removeItem(k));
     applyCustomTexts();
@@ -1967,4 +1987,5 @@ document.addEventListener('DOMContentLoaded', () => {
     saveAndRenderCart();
     handlePaymentChange();
     fetchStoreDataFromCloud();
+    handleAdminRoute();
 });
