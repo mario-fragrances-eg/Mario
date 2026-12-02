@@ -7,6 +7,7 @@ let currentLang = 'ar';
 let currentFilter = 'all';
 let currentAdminTab = 'all';
 let finderPrefs = { vibe: 'warm', category: 'all' };
+let removeProductImageFlag = false;
 let ownerPassword = localStorage.getItem('mario_owner_password') || 'mario2026';
 
 // Fixed Owner WhatsApp & Mobile Cash (01284955769)
@@ -1271,12 +1272,28 @@ function renderAdmin() {
 
     updateWhatsAppLinks();
 
+    const clearAllImgsBtn = document.getElementById('clear-all-images-btn');
+    if (clearAllImgsBtn) {
+        clearAllImgsBtn.classList.toggle('hidden', !products.some(p => Boolean(p.image)));
+    }
+
     // Render Admin Products Table
     const prodTbody = document.getElementById('admin-products-table');
     if (prodTbody) {
         prodTbody.innerHTML = products.length ? products.map(p => `
             <tr>
-                <td class="py-3 font-bold text-white">${escapeHtml(p.name_ar)} <span class="text-xs text-zinc-500 font-normal">(${escapeHtml(p.size || '50ml')})</span></td>
+                <td class="py-3 font-bold text-white">
+                    <div class="flex items-center gap-2.5">
+                        ${p.image
+                            ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name_ar)}" class="w-9 h-9 rounded-lg object-cover border border-white/15 shrink-0">`
+                            : `<span class="w-9 h-9 rounded-lg bg-black/60 border border-white/10 flex items-center justify-center text-xs gold-text shrink-0" title="الشكل الافتراضي">🧴</span>`
+                        }
+                        <div>
+                            <span>${escapeHtml(p.name_ar)}</span>
+                            <span class="text-xs text-zinc-500 font-normal">(${escapeHtml(p.size || '50ml')})</span>
+                        </div>
+                    </div>
+                </td>
                 <td class="py-3 text-xs uppercase text-zinc-400">${escapeHtml(p.category)}</td>
                 <td class="py-3">
                     <div class="flex items-center gap-1">
@@ -1287,8 +1304,9 @@ function renderAdmin() {
                 <td class="py-3">
                     <input type="number" min="0" value="${Number(p.stock)}" onchange="quickUpdateProduct(${p.id}, 'stock', this.value)" class="w-16 bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-lg px-2 py-1 text-xs text-white outline-none">
                 </td>
-                <td class="py-3 flex gap-2">
+                <td class="py-3 flex flex-wrap gap-2">
                     <button onclick="editProduct(${p.id})" class="text-xs bg-white/5 hover:bg-white/10 border border-white/10 px-2.5 py-1 rounded-lg text-amber-300 transition">تعديل كامل</button>
+                    ${p.image ? `<button onclick="removeProductImage(${p.id})" class="text-xs bg-amber-950/50 hover:bg-amber-900/60 border border-amber-800/60 px-2.5 py-1 rounded-lg text-amber-200 transition">🖼️ حذف الصورة</button>` : ''}
                     <button onclick="deleteProduct(${p.id})" class="text-xs bg-red-950/50 hover:bg-red-900/60 border border-red-900/50 px-2.5 py-1 rounded-lg text-red-400 transition">حذف</button>
                 </td>
             </tr>
@@ -1346,6 +1364,7 @@ function previewProductImage(event) {
     const wrap = document.getElementById('new-image-preview-wrap');
     const img = document.getElementById('new-image-preview');
     if (!file || !wrap || !img) return;
+    removeProductImageFlag = false;
     const reader = new FileReader();
     reader.onload = function(ev) {
         img.src = ev.target.result;
@@ -1353,6 +1372,27 @@ function previewProductImage(event) {
         wrap.classList.add('flex');
     };
     reader.readAsDataURL(file);
+}
+
+function clearFormProductImage(silent = false) {
+    const fileInput = document.getElementById('new-image-file');
+    const wrap = document.getElementById('new-image-preview-wrap');
+    const img = document.getElementById('new-image-preview');
+    const editId = document.getElementById('edit-prod-id').value;
+
+    if (fileInput) fileInput.value = '';
+    if (img) img.src = '';
+    if (wrap) {
+        wrap.classList.add('hidden');
+        wrap.classList.remove('flex');
+    }
+
+    if (editId) {
+        removeProductImageFlag = true;
+        if (!silent) {
+            showToast('تمت إزالة الصورة — اضغط "حفظ التعديلات" لتأكيد الحذف.', 'gold');
+        }
+    }
 }
 
 function saveProduct(e) {
@@ -1381,7 +1421,9 @@ function saveProduct(e) {
         if (editId) {
             const idx = products.findIndex(p => p.id === Number(editId));
             if (idx !== -1) {
-                if (!imgBase64) prodData.image = products[idx].image;
+                if (!imgBase64) {
+                    prodData.image = removeProductImageFlag ? '' : products[idx].image;
+                }
                 products[idx] = prodData;
             }
         } else {
@@ -1412,6 +1454,9 @@ function editProduct(id) {
     const p = products.find(item => item.id === id);
     if (!p) return;
     setAdminTab('products');
+    removeProductImageFlag = false;
+    const fileInput = document.getElementById('new-image-file');
+    if (fileInput) fileInput.value = '';
     document.getElementById('edit-prod-id').value = p.id;
     document.getElementById('new-name-ar').value = p.name_ar;
     document.getElementById('new-name-en').value = p.name_en;
@@ -1442,6 +1487,7 @@ function editProduct(id) {
 function resetProductForm() {
     const form = document.getElementById('product-form');
     if (form) form.reset();
+    removeProductImageFlag = false;
     document.getElementById('edit-prod-id').value = '';
     document.getElementById('product-form-heading').innerText = 'إضافة عطر جديد للمتجر';
     document.getElementById('save-prod-btn').innerText = 'إضافة العطر';
@@ -1451,6 +1497,45 @@ function resetProductForm() {
         wrap.classList.add('hidden');
         wrap.classList.remove('flex');
     }
+}
+
+function removeProductImage(id) {
+    const prod = products.find(p => p.id === id);
+    if (!prod || !prod.image) return;
+    if (!confirm('هل أنت متأكد من حذف صورة هذا العطر والعودة للشكل الافتراضي؟')) return;
+
+    prod.image = '';
+    localStorage.setItem('mario_products', JSON.stringify(products));
+
+    const editIdEl = document.getElementById('edit-prod-id');
+    if (editIdEl && Number(editIdEl.value) === id) {
+        clearFormProductImage(true);
+    }
+
+    renderProducts();
+    renderScentFinder();
+    renderAdmin();
+    pushStoreDataToCloud();
+    showToast('تم حذف صورة العطر والعودة للزجاجة الافتراضية ✓', 'success');
+}
+
+function clearAllProductImages() {
+    if (!products.some(p => Boolean(p.image))) return;
+    if (!confirm('هل أنت متأكد من حذف صور جميع العطور والعودة للزجاجة الافتراضية؟')) return;
+
+    products.forEach(p => { p.image = ''; });
+    localStorage.setItem('mario_products', JSON.stringify(products));
+
+    const editIdEl = document.getElementById('edit-prod-id');
+    if (editIdEl && editIdEl.value) {
+        clearFormProductImage(true);
+    }
+
+    renderProducts();
+    renderScentFinder();
+    renderAdmin();
+    pushStoreDataToCloud();
+    showToast('تم حذف صور جميع العطور ومزامنة المتجر ✓', 'success');
 }
 
 function deleteProduct(id) {
