@@ -10,6 +10,12 @@ let finderPrefs = { vibe: 'warm', category: 'all' };
 let removeProductImageFlag = false;
 let ownerPassword = localStorage.getItem('mario_owner_password') || 'mario2026';
 
+// Live Orders Stream & Sync State
+let ordersEventSource = null;
+let ordersLiveTimer = null;
+let initialOrdersLoaded = false;
+let knownOrderIds = new Set();
+
 // Fixed Owner WhatsApp & Mobile Cash (01284955769)
 const DEFAULT_PHONE = '201284955769';
 let savedWhatsApp = localStorage.getItem('mario_owner_whatsapp');
@@ -132,6 +138,7 @@ try {
 let orders = [];
 try {
     orders = JSON.parse(localStorage.getItem('mario_orders')) || [];
+    orders.forEach(o => { if (o && o.id) knownOrderIds.add(o.id); });
 } catch (e) {
     orders = [];
 }
@@ -214,7 +221,17 @@ const i18n = {
         btn_cancel: "إلغاء والعودة للمتجر",
         order_success_title: "تم تسجيل طلبك بنجاح!",
         order_success_wa: "إرسال الفاتورة الآن عبر واتساب",
-        btn_continue_shopping: "متابعة التسوق"
+        btn_continue_shopping: "متابعة التسوق",
+        faq_eyebrow: "إجابات واضحة",
+        faq_title: "الأسئلة الشائعة",
+        faq_q1: "ما هي نسبة التركيز ومدة ثبات عطور MARIO؟",
+        faq_a1: "نستخدم زيوتاً عطرية فرنسية نقية بتركيز عالي (Extrait / EDP) تمنحك فوحاناً قوياً وثباتاً يدوم من 12 إلى 24+ ساعة على الملابس.",
+        faq_q2: "كم يستغرق التوصيل وهل الشحن متاح لجميع المحافظات؟",
+        faq_a2: "نعم، الشحن متاح لجميع محافظات مصر بتغليف محكم وآمن، ويصل الطلب عادةً خلال 24 إلى 72 ساعة عمل.",
+        faq_q3: "ما هي طرق الدفع المتاحة عند الطلب؟",
+        faq_a3: "يمكنك الدفع نقداً عند الاستلام (Cash on Delivery) أو الدفع عبر المحافظ الإلكترونية مثل فودافون كاش وأورنج كاش بسهولة.",
+        faq_q4: "كيف يتم تأكيد الطلب أو اختيار العطر المناسب لذوقي؟",
+        faq_a4: "بمجرد إتمام الطلب من السلة يُسجل طلبك فوراً وتُفتح لك فاتورة جاهزة على واتساب المتجر للتأكيد السريع، كما يمكنك استخدام مستشار العطور بالأعلى أو مراسلتنا مباشرة للمساعدة."
     },
     en: {
         promo_banner: "Express Shipping Across Egypt • Cash on Delivery & Mobile Cash Accepted",
@@ -292,7 +309,17 @@ const i18n = {
         btn_cancel: "Cancel & Back to Store",
         order_success_title: "Order Confirmed!",
         order_success_wa: "Send Invoice via WhatsApp Now",
-        btn_continue_shopping: "Continue Shopping"
+        btn_continue_shopping: "Continue Shopping",
+        faq_eyebrow: "Clear Answers",
+        faq_title: "Frequently Asked Questions",
+        faq_q1: "What is the concentration and longevity of MARIO perfumes?",
+        faq_a1: "We craft pure French fragrance oils at high concentration (Extrait / EDP) delivering strong projection and 12 to 24+ hours of longevity on fabrics.",
+        faq_q2: "How long does delivery take and do you ship across all of Egypt?",
+        faq_a2: "Yes, we deliver safely across all Egyptian governorates in protective packaging within 24 to 72 business hours.",
+        faq_q3: "What payment methods are accepted?",
+        faq_a3: "You can pay via Cash on Delivery or through Mobile Wallets such as Vodafone Cash and Orange Cash.",
+        faq_q4: "How do I confirm my order or pick the right fragrance?",
+        faq_a4: "Once you submit your cart, your order is logged immediately and a ready WhatsApp invoice opens for quick confirmation. You can also try our Smart Scent Finder or message us directly."
     }
 };
 
@@ -350,6 +377,29 @@ function markLocalDirty() {
     localStorage.setItem('mario_local_updated_at', String(Date.now()));
 }
 
+function playNewOrderChime() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [659.25, 880];
+        notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.14 + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + idx * 0.14);
+            osc.stop(ctx.currentTime + idx * 0.14 + 0.36);
+        });
+    } catch (_) {
+        // Ignore audio restrictions before user interaction
+    }
+}
+
 function showToast(message, type = 'gold') {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -375,7 +425,7 @@ function showToast(message, type = 'gold') {
         toast.style.transform = 'translateY(8px)';
         toast.style.transition = 'all 0.25s ease';
         setTimeout(() => toast.remove(), 260);
-    }, 3200);
+    }, 3600);
 }
 
 function formatDisplayPhone(phone) {
@@ -506,7 +556,6 @@ function parseFragranceNotes(notesText) {
     const fallback = { top: raw || '—', heart: '', base: '' };
     if (!raw) return fallback;
 
-    // Split cleanly by known Arabic or English section markers
     const hasMarkers = /(الافتتاحية|القلب|القاعدة|Top Notes|Heart Notes|Base Notes|Top:|Heart:|Base:)/i.test(raw);
     if (!hasMarkers) {
         const parts = raw.split(/[،,]/).map(s => s.trim()).filter(Boolean);
@@ -622,6 +671,7 @@ function handleAdminLogin(e) {
 
 function adminLogout() {
     sessionStorage.removeItem('mario_owner_authenticated');
+    stopOrdersLiveSync();
     switchView('store');
     showToast(currentLang === 'ar' ? 'تم تسجيل خروج المالك بنجاح.' : 'Logged out successfully.', 'gold');
 }
@@ -1077,61 +1127,79 @@ function toggleCart(forceOpen = false) {
     else drawer.classList.toggle('hidden');
 }
 
-function submitOrder(e) {
+async function submitOrder(e) {
     e.preventDefault();
     if (cart.length === 0) {
         showToast(currentLang === 'ar' ? 'أضف منتجات للسلة أولاً!' : 'Cart is empty!', 'error');
         return;
     }
 
-    const method = document.getElementById('payment-method').value;
-    const senderPhone = document.getElementById('vf-sender-phone').value.trim();
-    const custName = document.getElementById('cust-name').value.trim();
-    const custPhone = document.getElementById('cust-phone').value.trim();
-    const custAddress = document.getElementById('cust-address').value.trim();
+    const submitBtn = document.getElementById('checkout-submit-btn');
+    const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span>⏳</span> <span>${currentLang === 'ar' ? 'جاري تسجيل الطلب وإرسال الفاتورة...' : 'Logging order & opening WhatsApp...'}</span>`;
+    }
 
-    const paymentLabel = method === 'vodafone_cash'
-        ? `دفع كاش / محفظة إلكترونية (رقم المحول: ${senderPhone || 'غير مسجل'})`
-        : 'الدفع عند الاستلام (Cash on Delivery)';
+    try {
+        const method = document.getElementById('payment-method').value;
+        const senderPhone = document.getElementById('vf-sender-phone').value.trim();
+        const custName = document.getElementById('cust-name').value.trim();
+        const custPhone = document.getElementById('cust-phone').value.trim();
+        const custAddress = document.getElementById('cust-address').value.trim();
 
-    const now = new Date();
-    const formattedDate = now.toLocaleDateString('ar-EG', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    });
+        const paymentLabel = method === 'vodafone_cash'
+            ? `دفع كاش / محفظة إلكترونية (رقم المحول: ${senderPhone || 'غير مسجل'})`
+            : 'الدفع عند الاستلام (Cash on Delivery)';
 
-    const orderTotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
-    const orderItemsSummary = cart.map(i => `${i.name_ar} (${i.qty})`).join(' + ');
+        const now = new Date();
+        const formattedDate = now.toLocaleDateString('ar-EG', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
 
-    const newOrder = {
-        id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
-        date: formattedDate,
-        customer: custName,
-        phone: custPhone,
-        address: custAddress,
-        items: orderItemsSummary,
-        total: orderTotal,
-        payment: paymentLabel,
-        method: method,
-        status: 'جديد (قيد المراجعة)'
-    };
+        const orderTotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+        const orderItemsSummary = cart.map(i => `${i.name_ar} (${i.qty})`).join(' + ');
 
-    // Deduct Stock
-    cart.forEach(item => {
-        const prod = products.find(p => p.id === item.id);
-        if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
-    });
+        const newOrder = {
+            id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
+            date: formattedDate,
+            createdAt: Date.now(),
+            customer: custName,
+            phone: custPhone,
+            address: custAddress,
+            items: orderItemsSummary,
+            total: orderTotal,
+            payment: paymentLabel,
+            method: method,
+            status: 'جديد (قيد المراجعة)'
+        };
 
-    orders.unshift(newOrder);
-    localStorage.setItem('mario_orders', JSON.stringify(orders));
-    localStorage.setItem('mario_products', JSON.stringify(products));
-    pushStoreDataToCloud();
+        // Deduct stock locally and patch only the stock field in Firebase (without overwriting owner catalog/settings)
+        cart.forEach(item => {
+            const prod = findProductById(item.id);
+            if (prod) {
+                prod.stock = Math.max(0, prod.stock - item.qty);
+                syncProductStockToCloud(prod);
+            }
+        });
 
-    const itemsDetailText = cart.map(i => `• ${i.name_ar} × ${i.qty} = ${i.price * i.qty} EGP`).join('\n');
-    const waOrderMessage = `🛍️ *طلب جديد من متجر ${LOCKED_BRAND.brandLogo} Perfumes*
+        knownOrderIds.add(newOrder.id);
+        orders.unshift(newOrder);
+        localStorage.setItem('mario_orders', JSON.stringify(orders));
+        localStorage.setItem('mario_products', JSON.stringify(products));
+
+        // Wait for order to reach Firebase BEFORE mobile browser switches to WhatsApp
+        await Promise.race([
+            pushOrderToCloud(newOrder),
+            new Promise(resolve => setTimeout(resolve, 2500))
+        ]);
+
+        const itemsDetailText = cart.map(i => `• ${i.name_ar} × ${i.qty} = ${i.price * i.qty} EGP`).join('\n');
+        const waOrderMessage = `🛍️ *طلب جديد من متجر ${LOCKED_BRAND.brandLogo} Perfumes*
 ----------------------------------------
 📦 *رقم الطلب:* ${newOrder.id}
 📅 *التاريخ:* ${formattedDate}
@@ -1148,20 +1216,26 @@ ${itemsDetailText}
 ----------------------------------------
 تم تسجيل الطلب في لوحة تحكم المتجر بنجاح.`;
 
-    const ownerNum = cleanWhatsAppNumber(ownerWhatsApp);
-    const waUrl = `https://api.whatsapp.com/send?phone=${ownerNum}&text=${encodeURIComponent(waOrderMessage)}`;
+        const ownerNum = cleanWhatsAppNumber(ownerWhatsApp);
+        const waUrl = `https://api.whatsapp.com/send?phone=${ownerNum}&text=${encodeURIComponent(waOrderMessage)}`;
 
-    cart = [];
-    saveAndRenderCart();
-    renderProducts();
-    renderScentFinder();
-    if (isOwnerAuthenticated()) renderAdmin();
-    toggleCart();
-    e.target.reset();
-    handlePaymentChange();
+        cart = [];
+        saveAndRenderCart();
+        renderProducts();
+        renderScentFinder();
+        if (isOwnerAuthenticated()) renderAdmin();
+        toggleCart();
+        e.target.reset();
+        handlePaymentChange();
 
-    showOrderSuccessModal(newOrder, waUrl);
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
+        showOrderSuccessModal(newOrder, waUrl);
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = origBtnHtml;
+        }
+    }
 }
 
 function showOrderSuccessModal(order, waUrl) {
@@ -1207,7 +1281,9 @@ function switchView(view) {
         }
         renderAdmin();
         setAdminTab(currentAdminTab);
+        startOrdersLiveSync();
     } else {
+        stopOrdersLiveSync();
         clearAdminHash();
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1245,6 +1321,7 @@ function updateOrderStatus(orderId, newStatus) {
         order.status = newStatus;
         localStorage.setItem('mario_orders', JSON.stringify(orders));
         renderAdmin();
+        updateOrderStatusInCloud(orderId, newStatus);
         showToast(`تم تحديث حالة الطلب ${orderId}`, 'gold');
     }
 }
@@ -1256,8 +1333,10 @@ function deleteOrder(orderId) {
 
     openAppConfirm(confirmMsg, () => {
         orders = orders.filter(o => o.id !== orderId);
+        knownOrderIds.delete(orderId);
         localStorage.setItem('mario_orders', JSON.stringify(orders));
         renderAdmin();
+        deleteOrderFromCloud(orderId);
         showToast(`تم حذف الطلب ${orderId}`, 'gold');
     });
 }
@@ -1274,8 +1353,10 @@ function clearAllOrders() {
 
     openAppConfirm(confirmMsg, () => {
         orders = [];
+        knownOrderIds.clear();
         localStorage.setItem('mario_orders', JSON.stringify(orders));
         renderAdmin();
+        clearAllOrdersInCloud();
         showToast(currentLang === 'ar' ? 'تم مسح سجل الطلبات بالكامل.' : 'All orders cleared successfully.', 'success');
     });
 }
@@ -1304,12 +1385,25 @@ function quickUpdateProduct(id, field, value) {
 function updateDashboardStatsOnly() {
     const totalSales = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
     const totalStock = products.reduce((sum, p) => sum + Number(p.stock || 0), 0);
+    const newOrdersCount = orders.filter(o => o.status === 'جديد (قيد المراجعة)').length;
+
     const statSalesEl = document.getElementById('stat-total-sales');
     const statOrdersEl = document.getElementById('stat-total-orders');
     const statStockEl = document.getElementById('stat-total-stock');
+    const newOrdersBadge = document.getElementById('admin-new-orders-badge');
+
     if (statSalesEl) statSalesEl.innerText = `${totalSales} EGP`;
     if (statOrdersEl) statOrdersEl.innerText = orders.length;
     if (statStockEl) statStockEl.innerText = totalStock;
+
+    if (newOrdersBadge) {
+        if (newOrdersCount > 0) {
+            newOrdersBadge.innerText = newOrdersCount;
+            newOrdersBadge.classList.remove('hidden');
+        } else {
+            newOrdersBadge.classList.add('hidden');
+        }
+    }
 }
 
 function renderAdmin() {
@@ -1759,6 +1853,10 @@ function importBackup(e) {
             if (data.orders && Array.isArray(data.orders) && data.orders.length > 0) {
                 orders = data.orders;
                 localStorage.setItem('mario_orders', JSON.stringify(orders));
+                orders.forEach(o => {
+                    if (o && o.id) knownOrderIds.add(o.id);
+                    pushOrderToCloud(o);
+                });
             }
             applyCustomTexts();
             renderProducts();
@@ -1809,7 +1907,9 @@ function saveCloudEndpoint() {
 
     if (formattedUrl) {
         pushStoreDataToCloud(true);
+        if (isOwnerAuthenticated()) startOrdersLiveSync();
     } else {
+        stopOrdersLiveSync();
         showToast('تم فصل المزامنة السحابية والعودة للتخزين المحلي فقط.', 'gold');
     }
 }
@@ -1824,6 +1924,21 @@ function updateCloudStatusBadge() {
         badge.className = 'text-xs px-3 py-1 rounded-full border border-zinc-700 bg-zinc-900 text-zinc-400 flex items-center gap-1.5';
         badge.innerHTML = '<span>⚪</span> <span>غير متصل بالسحابة (تخزين محلي فقط)</span>';
     }
+}
+
+function syncProductStockToCloud(prod) {
+    if (!cloudEndpoint || !prod) return;
+    const idx = products.findIndex(p => String(p.id) === String(prod.id));
+    if (idx === -1) return;
+    const [basePath, queryPart] = cloudEndpoint.split('?');
+    const qs = queryPart ? `?${queryPart}` : '';
+    const prodUrl = `${basePath.replace(/\.json$/i, '')}/products/${idx}.json${qs}`;
+    fetch(prodUrl, {
+        method: 'PATCH',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stock: Number(prod.stock) })
+    }).catch(err => console.error('Stock cloud patch error:', err));
 }
 
 function pushStoreDataToCloud(showAlert = false) {
@@ -1916,6 +2031,275 @@ function fetchStoreDataFromCloud(showAlert = false) {
 }
 
 // ==========================================
+// FIREBASE ORDERS CLOUD SYNC (REALTIME MOBILE -> OWNER)
+// ==========================================
+
+function getOrdersCloudUrl(orderId = '') {
+    if (!cloudEndpoint) return '';
+    const [basePath, queryPart] = cloudEndpoint.split('?');
+    const qs = queryPart ? `?${queryPart}` : '';
+    const cleanBase = basePath.replace(/\.json$/i, '') + '_orders';
+    if (orderId) {
+        return `${cleanBase}/${encodeURIComponent(orderId)}.json${qs}`;
+    }
+    return `${cleanBase}.json${qs}`;
+}
+
+function updateOrdersLiveBadge(state = 'live') {
+    const badge = document.getElementById('orders-live-sync-badge');
+    if (!badge) return;
+    if (state === 'live' && cloudEndpoint) {
+        badge.className = 'text-xs text-emerald-300 bg-emerald-950/50 px-3 py-1 rounded-full border border-emerald-600/60 font-semibold flex items-center gap-1.5';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>بث مباشر للطلبات (Live)</span>';
+    } else if (state === 'polling' && cloudEndpoint) {
+        badge.className = 'text-xs text-amber-300 bg-amber-950/50 px-3 py-1 rounded-full border border-amber-600/60 font-semibold flex items-center gap-1.5';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>مزامنة تلقائية كل 6 ثوانٍ</span>';
+    } else {
+        badge.className = 'text-xs text-red-300 bg-red-950/50 px-3 py-1 rounded-full border border-red-600/60 font-semibold flex items-center gap-1.5';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-400"></span><span>تعذر الاتصال بسحابة الطلبات</span>';
+    }
+}
+
+function pushOrderToCloud(order) {
+    const url = getOrdersCloudUrl(order && order.id);
+    if (!url || !order) return Promise.resolve(false);
+    const cleanOrder = { ...order };
+    delete cleanOrder.pendingSync;
+
+    return fetch(url, {
+        method: 'PUT',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cleanOrder)
+    })
+    .then(res => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const localIdx = orders.findIndex(o => o.id === order.id);
+        if (localIdx !== -1 && orders[localIdx].pendingSync) {
+            delete orders[localIdx].pendingSync;
+            localStorage.setItem('mario_orders', JSON.stringify(orders));
+        }
+        return true;
+    })
+    .catch(() => {
+        const localIdx = orders.findIndex(o => o.id === order.id);
+        if (localIdx !== -1) {
+            orders[localIdx].pendingSync = true;
+            localStorage.setItem('mario_orders', JSON.stringify(orders));
+        }
+        return false;
+    });
+}
+
+function retryPendingOrdersSync() {
+    const pending = orders.filter(o => o && o.pendingSync);
+    pending.forEach(o => pushOrderToCloud(o));
+}
+
+function applyCloudOrdersSnapshot(data, notifyNew = false) {
+    const pendingLocal = orders.filter(o => o && o.pendingSync);
+    const cloudList = data && typeof data === 'object'
+        ? (Array.isArray(data) ? data.filter(Boolean) : Object.values(data).filter(Boolean))
+        : [];
+
+    const newlyArrived = [];
+    const mergedMap = new Map();
+
+    cloudList.forEach(o => {
+        if (o && o.id) {
+            mergedMap.set(o.id, o);
+            if (initialOrdersLoaded && !knownOrderIds.has(o.id)) {
+                newlyArrived.push(o);
+            }
+            knownOrderIds.add(o.id);
+        }
+    });
+
+    pendingLocal.forEach(o => {
+        if (o && o.id && !mergedMap.has(o.id)) {
+            mergedMap.set(o.id, o);
+            knownOrderIds.add(o.id);
+            pushOrderToCloud(o);
+        }
+    });
+
+    initialOrdersLoaded = true;
+    orders = Array.from(mergedMap.values()).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+    localStorage.setItem('mario_orders', JSON.stringify(orders));
+
+    if (isOwnerAuthenticated()) renderAdmin();
+
+    if (notifyNew && newlyArrived.length > 0) {
+        playNewOrderChime();
+        const latest = newlyArrived[0];
+        showToast(`🔔 طلب جديد وارد (${latest.id}) من ${latest.customer} — ${latest.total} EGP`, 'success');
+    }
+}
+
+function fetchOrdersFromCloud(showAlert = false, notifyNew = false) {
+    const url = getOrdersCloudUrl();
+    if (!url) return;
+
+    fetch(url)
+        .then(res => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        })
+        .then(data => {
+            applyCloudOrdersSnapshot(data, notifyNew);
+            if (showAlert) showToast('✅ تم تحديث سجل الطلبات من السحابة بنجاح!', 'success');
+        })
+        .catch(() => {
+            updateOrdersLiveBadge('error');
+            if (showAlert) showToast('❌ تعذر سحب الطلبات من السحابة. تأكد من Rules في Firebase.', 'error');
+        });
+}
+
+function startOrdersLiveSync() {
+    stopOrdersLiveSync();
+    const url = getOrdersCloudUrl();
+    if (!url) return;
+
+    // Initial HTTP fetch for immediate render
+    fetchOrdersFromCloud(false, false);
+
+    // Real-time Server-Sent Events (SSE) stream directly from Firebase Realtime Database
+    if (typeof window.EventSource !== 'undefined') {
+        try {
+            ordersEventSource = new EventSource(url);
+
+            ordersEventSource.addEventListener('put', (e) => {
+                updateOrdersLiveBadge('live');
+                const payload = JSON.parse(e.data);
+                if (!payload) return;
+
+                if (payload.path === '/') {
+                    applyCloudOrdersSnapshot(payload.data, true);
+                } else if (payload.path && payload.path.startsWith('/')) {
+                    const orderId = decodeURIComponent(payload.path.slice(1));
+                    if (payload.data && typeof payload.data === 'object') {
+                        const isNew = initialOrdersLoaded && !knownOrderIds.has(orderId);
+                        knownOrderIds.add(orderId);
+                        const idx = orders.findIndex(o => o.id === orderId);
+                        if (idx !== -1) orders[idx] = payload.data;
+                        else orders.unshift(payload.data);
+                        orders.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+                        localStorage.setItem('mario_orders', JSON.stringify(orders));
+                        if (isOwnerAuthenticated()) renderAdmin();
+                        if (isNew) {
+                            playNewOrderChime();
+                            showToast(`🔔 طلب جديد وارد (${payload.data.id}) من ${payload.data.customer} — ${payload.data.total} EGP`, 'success');
+                        }
+                    } else if (payload.data === null) {
+                        knownOrderIds.delete(orderId);
+                        orders = orders.filter(o => o.id !== orderId);
+                        localStorage.setItem('mario_orders', JSON.stringify(orders));
+                        if (isOwnerAuthenticated()) renderAdmin();
+                    }
+                }
+            });
+
+            ordersEventSource.addEventListener('patch', (e) => {
+                updateOrdersLiveBadge('live');
+                const payload = JSON.parse(e.data);
+                if (!payload || !payload.data) return;
+
+                if (payload.path === '/') {
+                    Object.entries(payload.data).forEach(([id, val]) => {
+                        if (val && typeof val === 'object') {
+                            knownOrderIds.add(id);
+                            const idx = orders.findIndex(o => o.id === id);
+                            if (idx !== -1) orders[idx] = { ...orders[idx], ...val };
+                            else orders.unshift(val);
+                        }
+                    });
+                } else if (payload.path && payload.path.startsWith('/')) {
+                    const orderId = decodeURIComponent(payload.path.slice(1));
+                    const idx = orders.findIndex(o => o.id === orderId);
+                    if (idx !== -1) {
+                        orders[idx] = { ...orders[idx], ...payload.data };
+                    }
+                }
+                localStorage.setItem('mario_orders', JSON.stringify(orders));
+                if (isOwnerAuthenticated()) renderAdmin();
+            });
+
+            ordersEventSource.onerror = () => {
+                updateOrdersLiveBadge('polling');
+            };
+        } catch (_) {
+            updateOrdersLiveBadge('polling');
+        }
+    }
+
+    // Fallback periodic sync every 6 seconds if SSE is interrupted
+    ordersLiveTimer = setInterval(() => {
+        const adminView = document.getElementById('admin-view');
+        if (isOwnerAuthenticated() && adminView && !adminView.classList.contains('hidden')) {
+            if (!ordersEventSource || ordersEventSource.readyState === EventSource.CLOSED) {
+                updateOrdersLiveBadge('polling');
+                fetchOrdersFromCloud(false, true);
+            }
+        }
+    }, 6000);
+}
+
+function stopOrdersLiveSync() {
+    if (ordersEventSource) {
+        ordersEventSource.close();
+        ordersEventSource = null;
+    }
+    if (ordersLiveTimer) {
+        clearInterval(ordersLiveTimer);
+        ordersLiveTimer = null;
+    }
+}
+
+function updateOrderStatusInCloud(orderId, newStatus) {
+    const url = getOrdersCloudUrl(orderId);
+    if (!url) return;
+    fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+    }).catch(err => console.error('Order status cloud sync error:', err));
+}
+
+function deleteOrderFromCloud(orderId) {
+    const url = getOrdersCloudUrl(orderId);
+    if (!url) return;
+    fetch(url, { method: 'DELETE' }).catch(err => console.error('Order delete cloud sync error:', err));
+}
+
+function clearAllOrdersInCloud() {
+    const url = getOrdersCloudUrl();
+    if (!url) return;
+    fetch(url, { method: 'DELETE' }).catch(err => console.error('Clear orders cloud sync error:', err));
+}
+
+// ==========================================
+// FAQ ACCORDION
+// ==========================================
+
+function toggleFaq(btn) {
+    const item = btn && btn.closest('.faq-item');
+    if (!item) return;
+    const answer = item.querySelector('.faq-answer');
+    const isOpen = item.classList.contains('open');
+
+    document.querySelectorAll('#faq-list .faq-item.open').forEach(openItem => {
+        if (openItem !== item) {
+            openItem.classList.remove('open');
+            const ans = openItem.querySelector('.faq-answer');
+            if (ans) ans.classList.add('hidden');
+        }
+    });
+
+    item.classList.toggle('open', !isOpen);
+    if (answer) answer.classList.toggle('hidden', isOpen);
+}
+
+// ==========================================
 // MULTI-LANGUAGE TOGGLE (AR / EN)
 // ==========================================
 
@@ -1977,6 +2361,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('hashchange', handleAdminRoute);
+window.addEventListener('online', retryPendingOrdersSync);
 
 document.addEventListener('DOMContentLoaded', () => {
     ['mario_brand_logo', 'mario_hero_tag', 'mario_hero_title', 'mario_hero_cta', 'mario_collection_title', 'mario_footer_sub'].forEach(k => localStorage.removeItem(k));
@@ -1987,5 +2372,6 @@ document.addEventListener('DOMContentLoaded', () => {
     saveAndRenderCart();
     handlePaymentChange();
     fetchStoreDataFromCloud();
+    retryPendingOrdersSync();
     handleAdminRoute();
 });

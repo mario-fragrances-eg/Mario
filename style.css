@@ -242,3 +242,13 @@ tbody tr:hover {
     border-color: color-mix(in srgb, var(--primary-gold) 65%, transparent);
     color: var(--primary-gold);
 }
+
+/* FAQ Accordion */
+.faq-item.open {
+    border-color: color-mix(in srgb, var(--primary-gold) 45%, transparent);
+    box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.75);
+}
+
+.faq-item.open .faq-icon {
+    transform: rotate(45deg);
+}
