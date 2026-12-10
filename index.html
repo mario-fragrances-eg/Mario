@@ -57,7 +57,6 @@
             <div class="hidden lg:flex items-center gap-7 text-sm text-zinc-300">
                 <button onclick="switchView('store')" class="hover:text-[#D4AF37] transition font-medium" data-i18n="nav_store">المتجر</button>
                 <a href="#products-section" onclick="switchView('store')" class="hover:text-[#D4AF37] transition font-medium" data-i18n="nav_collection">المجموعة العطرية</a>
-                <a href="#scent-finder-section" onclick="switchView('store')" class="hover:text-[#D4AF37] transition font-medium" data-i18n="nav_finder">مستشار العطور</a>
                 <a href="#why-mario-section" onclick="switchView('store')" class="hover:text-[#D4AF37] transition font-medium" data-i18n="nav_craft">لماذا MARIO</a>
             </div>
 
@@ -107,9 +106,9 @@
                         <a href="#products-section" id="hero-cta-display" class="btn-luxury inline-flex items-center justify-center gold-bg text-black font-bold px-8 py-4 rounded-full text-sm md:text-base shadow-xl">
                             تسوق المجموعة الآن
                         </a>
-                        <a href="#scent-finder-section" class="inline-flex items-center gap-2 px-7 py-4 rounded-full border border-white/15 bg-white/[0.03] hover:border-[#D4AF37]/60 hover:bg-white/[0.06] text-zinc-200 font-semibold text-sm md:text-base transition" data-i18n="hero_finder_cta">
-                            <span>✨</span>
-                            <span>اكتشف عطرك المثالي</span>
+                        <a href="#why-mario-section" class="inline-flex items-center gap-2 px-7 py-4 rounded-full border border-white/15 bg-white/[0.03] hover:border-[#D4AF37]/60 hover:bg-white/[0.06] text-zinc-200 font-semibold text-sm md:text-base transition" data-i18n="hero_craft_cta">
+                            <span>✦</span>
+                            <span>لماذا عطور MARIO؟</span>
                         </a>
                     </div>
 
@@ -241,46 +240,6 @@
             </div>
         </section>
 
-        <!-- INTERACTIVE SCENT FINDER ("اكتشف عطرك المثالي") -->
-        <section id="scent-finder-section" class="max-w-7xl mx-auto px-4 md:px-10 py-10">
-            <div class="rounded-3xl glass-panel border border-[#D4AF37]/25 p-6 md:p-10 relative overflow-hidden">
-                <div class="hero-orb w-72 h-72 -top-24 -left-24 absolute pointer-events-none"></div>
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
-                    <div class="lg:col-span-6 space-y-5">
-                        <span class="text-xs uppercase tracking-[0.24em] gold-text font-semibold" data-i18n="finder_eyebrow">مستشار العطور الذكي</span>
-                        <h3 class="text-2xl md:text-3xl font-bold text-white" data-i18n="finder_title">محتار تختار إيه؟ خلّينا نرشّح لك</h3>
-                        <p class="text-sm text-zinc-400" data-i18n="finder_sub">اختر الطابع العطري اللي تحبه والفئة المناسبة، وهنطلع لك أنسب ترشيح من مجموعة MARIO فوراً.</p>
-
-                        <div>
-                            <p class="text-xs text-zinc-300 font-semibold mb-2.5" data-i18n="finder_vibe_lbl">1. الطابع المفضل:</p>
-                            <div class="flex flex-wrap gap-2" id="finder-vibe-group">
-                                <button type="button" onclick="setFinderPref('vibe', 'warm')" data-vibe="warm" class="finder-vibe-btn active px-3.5 py-2 rounded-xl text-xs font-semibold border border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37] transition" data-i18n="vibe_warm">🔥 دافئ وجذاب (فانيليا/عنبر)</button>
-                                <button type="button" onclick="setFinderPref('vibe', 'fresh')" data-vibe="fresh" class="finder-vibe-btn px-3.5 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50 transition" data-i18n="vibe_fresh">🌊 منعش ونقي (حمضيات/أعشاب)</button>
-                                <button type="button" onclick="setFinderPref('vibe', 'sweet')" data-vibe="sweet" class="finder-vibe-btn px-3.5 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50 transition" data-i18n="vibe_sweet">🍓 سويت وناعم (فواكه/زهور)</button>
-                                <button type="button" onclick="setFinderPref('vibe', 'woody')" data-vibe="woody" class="finder-vibe-btn px-3.5 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50 transition" data-i18n="vibe_woody">🪵 خشبي وفخم (عود/تبغ)</button>
-                            </div>
-                        </div>
-
-                        <div>
-                            <p class="text-xs text-zinc-300 font-semibold mb-2.5" data-i18n="finder_cat_lbl">2. الفئة:</p>
-                            <div class="flex flex-wrap gap-2" id="finder-cat-group">
-                                <button type="button" onclick="setFinderPref('category', 'all')" data-fcat="all" class="finder-cat-btn active px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37] transition" data-i18n="filter_all">الكل</button>
-                                <button type="button" onclick="setFinderPref('category', 'men')" data-fcat="men" class="finder-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50 transition" data-i18n="filter_men">رجالي</button>
-                                <button type="button" onclick="setFinderPref('category', 'women')" data-fcat="women" class="finder-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50 transition" data-i18n="filter_women">حريمي</button>
-                                <button type="button" onclick="setFinderPref('category', 'unisex')" data-fcat="unisex" class="finder-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50 transition" data-i18n="filter_unisex">للجنسين</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Dynamic Recommendation Result -->
-                    <div class="lg:col-span-6">
-                        <div id="scent-finder-result" class="bg-black/60 border border-white/10 rounded-2xl p-5 md:p-6">
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
         <!-- WHY MARIO (BRAND PILLARS) -->
         <section id="why-mario-section" class="max-w-7xl mx-auto px-4 md:px-10 py-16">
             <div class="text-center max-w-2xl mx-auto mb-12">
@@ -375,7 +334,7 @@
                         <span class="faq-icon gold-text text-lg leading-none transition-transform duration-300">+</span>
                     </button>
                     <div class="faq-answer hidden px-5 pb-4 text-xs md:text-sm text-zinc-400 leading-relaxed border-t border-white/5 pt-3" data-i18n="faq_a4">
-                        بمجرد إتمام الطلب من السلة يُسجل طلبك فوراً وتُفتح لك فاتورة جاهزة على واتساب المتجر للتأكيد السريع، كما يمكنك استخدام مستشار العطور بالأعلى أو مراسلتنا مباشرة للمساعدة.
+                        بمجرد إتمام الطلب من السلة يُسجل طلبك فوراً وتُفتح لك فاتورة جاهزة على واتساب المتجر للتأكيد السريع، كما يمكنك الضغط على أي عطر لعرض الهرم العطري أو مراسلتنا مباشرة للمساعدة.
                     </div>
                 </div>
             </div>

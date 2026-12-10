@@ -6,7 +6,6 @@
 let currentLang = 'ar';
 let currentFilter = 'all';
 let currentAdminTab = 'all';
-let finderPrefs = { vibe: 'warm', category: 'all' };
 let removeProductImageFlag = false;
 let ownerPassword = localStorage.getItem('mario_owner_password') || 'mario2026';
 
@@ -149,10 +148,9 @@ const i18n = {
         promo_banner: "شحن سريع لجميع محافظات مصر • الدفع عند الاستلام أو عبر المحافظ الإلكترونية",
         nav_store: "المتجر",
         nav_collection: "المجموعة العطرية",
-        nav_finder: "مستشار العطور",
         nav_craft: "لماذا MARIO",
         nav_admin: "لوحة تحكم المالك",
-        hero_finder_cta: "✨ اكتشف عطرك المثالي",
+        hero_craft_cta: "✦ لماذا عطور MARIO؟",
         metric_longevity: "ثبات وفوحان يدوم",
         metric_oils: "زيوت عطرية نقية",
         metric_delivery: "دفع عند الاستلام وكاش",
@@ -172,15 +170,6 @@ const i18n = {
         out_of_stock: "نفدت الكمية",
         details_btn: "الهرم العطري",
         notes_lbl: "النوتات:",
-        finder_eyebrow: "مستشار العطور الذكي",
-        finder_title: "محتار تختار إيه؟ خلّينا نرشّح لك",
-        finder_sub: "اختر الطابع العطري اللي تحبه والفئة المناسبة، وهنطلع لك أنسب ترشيح من مجموعة MARIO فوراً.",
-        finder_vibe_lbl: "1. الطابع المفضل:",
-        finder_cat_lbl: "2. الفئة:",
-        vibe_warm: "🔥 دافئ وجذاب (فانيليا/عنبر)",
-        vibe_fresh: "🌊 منعش ونقي (حمضيات/أعشاب)",
-        vibe_sweet: "🍓 سويت وناعم (فواكه/زهور)",
-        vibe_woody: "🪵 خشبي وفخم (عود/تبغ)",
         craft_eyebrow: "معايير الفخامة",
         craft_title: "لماذا يختار عشاق العطور MARIO؟",
         pillar_1_t: "زيوت فرنسية أصلية",
@@ -231,16 +220,15 @@ const i18n = {
         faq_q3: "ما هي طرق الدفع المتاحة عند الطلب؟",
         faq_a3: "يمكنك الدفع نقداً عند الاستلام (Cash on Delivery) أو الدفع عبر المحافظ الإلكترونية مثل فودافون كاش وأورنج كاش بسهولة.",
         faq_q4: "كيف يتم تأكيد الطلب أو اختيار العطر المناسب لذوقي؟",
-        faq_a4: "بمجرد إتمام الطلب من السلة يُسجل طلبك فوراً وتُفتح لك فاتورة جاهزة على واتساب المتجر للتأكيد السريع، كما يمكنك استخدام مستشار العطور بالأعلى أو مراسلتنا مباشرة للمساعدة."
+        faq_a4: "بمجرد إتمام الطلب من السلة يُسجل طلبك فوراً وتُفتح لك فاتورة جاهزة على واتساب المتجر للتأكيد السريع، كما يمكنك الضغط على أي عطر لعرض الهرم العطري أو مراسلتنا مباشرة للمساعدة."
     },
     en: {
         promo_banner: "Express Shipping Across Egypt • Cash on Delivery & Mobile Cash Accepted",
         nav_store: "Store",
         nav_collection: "Collection",
-        nav_finder: "Scent Finder",
         nav_craft: "Why MARIO",
         nav_admin: "Owner Dashboard",
-        hero_finder_cta: "✨ Find Your Signature Scent",
+        hero_craft_cta: "✦ Why MARIO?",
         metric_longevity: "Long-Lasting Sillage",
         metric_oils: "Pure Fragrance Oils",
         metric_delivery: "COD & Mobile Wallet",
@@ -260,15 +248,6 @@ const i18n = {
         out_of_stock: "Out of Stock",
         details_btn: "Scent Pyramid",
         notes_lbl: "Notes:",
-        finder_eyebrow: "Smart Fragrance Concierge",
-        finder_title: "Not sure what to pick? Let us curate for you",
-        finder_sub: "Choose your preferred olfactory mood and category to get an instant MARIO recommendation.",
-        finder_vibe_lbl: "1. Preferred Mood:",
-        finder_cat_lbl: "2. Category:",
-        vibe_warm: "🔥 Warm & Seductive (Vanilla/Amber)",
-        vibe_fresh: "🌊 Fresh & Crisp (Citrus/Aromatic)",
-        vibe_sweet: "🍓 Sweet & Velvet (Fruity/Floral)",
-        vibe_woody: "🪵 Woody & Rich (Oud/Tobacco)",
         craft_eyebrow: "The House Standard",
         craft_title: "Why Fragrance Lovers Choose MARIO",
         pillar_1_t: "Pure French Oils",
@@ -319,7 +298,7 @@ const i18n = {
         faq_q3: "What payment methods are accepted?",
         faq_a3: "You can pay via Cash on Delivery or through Mobile Wallets such as Vodafone Cash and Orange Cash.",
         faq_q4: "How do I confirm my order or pick the right fragrance?",
-        faq_a4: "Once you submit your cart, your order is logged immediately and a ready WhatsApp invoice opens for quick confirmation. You can also try our Smart Scent Finder or message us directly."
+        faq_a4: "Once you submit your cart, your order is logged immediately and a ready WhatsApp invoice opens for quick confirmation. You can also view each perfume's scent pyramid or message us directly."
     }
 };
 
@@ -912,92 +891,6 @@ function closeProductDetail() {
 }
 
 // ==========================================
-// INTERACTIVE SCENT FINDER
-// ==========================================
-
-function setFinderPref(key, value) {
-    finderPrefs[key] = value;
-    if (key === 'vibe') {
-        document.querySelectorAll('.finder-vibe-btn').forEach(btn => {
-            const active = btn.dataset.vibe === value;
-            btn.className = `finder-vibe-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
-                active ? 'active border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]' : 'border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50'
-            }`;
-        });
-    } else {
-        document.querySelectorAll('.finder-cat-btn').forEach(btn => {
-            const active = btn.dataset.fcat === value;
-            btn.className = `finder-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
-                active ? 'active border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]' : 'border-white/10 bg-white/5 text-zinc-300 hover:border-[#D4AF37]/50'
-            }`;
-        });
-    }
-    renderScentFinder();
-}
-
-function renderScentFinder() {
-    const box = document.getElementById('scent-finder-result');
-    if (!box) return;
-
-    const available = products.filter(p => p.stock > 0);
-    const pool = available.length ? available : products;
-    if (!pool.length) {
-        box.innerHTML = `<p class="text-xs text-zinc-400 text-center py-8">${currentLang === 'ar' ? 'أضف عطور للمتجر لتفعيل الترشيحات الذكية.' : 'Add perfumes to enable smart recommendations.'}</p>`;
-        return;
-    }
-
-    const vibeKeywords = {
-        warm: ['فانيليا', 'عنبر', 'عسل', 'تونكا', 'vanilla', 'amber', 'honey', 'tonka'],
-        fresh: ['برغموت', 'ليمون', 'نعناع', 'لافندر', 'bergamot', 'lemon', 'mint', 'lavender', 'sage'],
-        sweet: ['فراولة', 'يوسفي', 'كشمش', 'مسك', 'حلوى', 'candy', 'strawberry', 'tangerine', 'musk', 'rose'],
-        woody: ['عود', 'خشب', 'تبغ', 'صندل', 'فلفل', 'wood', 'oud', 'tobacco', 'sandalwood', 'pepper']
-    };
-
-    const keywords = vibeKeywords[finderPrefs.vibe] || [];
-    let scored = pool
-        .filter(p => finderPrefs.category === 'all' || p.category === finderPrefs.category)
-        .map(p => {
-            const haystack = `${p.name_ar} ${p.name_en} ${p.notes_ar} ${p.notes_en}`.toLowerCase();
-            const hits = keywords.reduce((acc, kw) => acc + (haystack.includes(kw) ? 1 : 0), 0);
-            return { product: p, score: hits };
-        });
-
-    if (scored.length === 0) scored = pool.map(p => ({ product: p, score: 0 }));
-    scored.sort((a, b) => b.score - a.score);
-
-    const best = scored[0].product;
-    const bestSafeId = escapeHtml(String(best.id));
-    const name = currentLang === 'ar' ? best.name_ar : (best.name_en || best.name_ar);
-    const notes = currentLang === 'ar' ? best.notes_ar : (best.notes_en || best.notes_ar);
-    const badgeLabel = currentLang === 'ar' ? 'أفضل ترشيح لك الآن' : 'Top Match For You';
-
-    box.innerHTML = `
-        <div class="flex items-center justify-between mb-4">
-            <span class="text-[11px] uppercase tracking-wider px-3 py-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 gold-text font-bold">✦ ${escapeHtml(badgeLabel)}</span>
-            <span class="text-xs text-zinc-400">${escapeHtml(getCategoryLabel(best.category))} • ${escapeHtml(best.size || '50ml')}</span>
-        </div>
-        <div class="flex flex-col sm:flex-row items-center gap-5">
-            <div class="w-28 h-32 rounded-2xl bg-gradient-to-b ${escapeHtml(best.color || 'from-zinc-900 to-black')} border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">
-                ${hasValidImage(best) ? `<img src="${escapeHtml(best.image)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover">` : renderBottleSvg(best, 'w-20 h-28')}
-            </div>
-            <div class="flex-grow text-center sm:text-start">
-                <h4 class="text-xl font-bold text-white mb-1">${escapeHtml(name)}</h4>
-                <p class="text-lg font-extrabold gold-text mb-2">${Number(best.price)} EGP</p>
-                <p class="text-xs text-zinc-400 leading-relaxed mb-4">${escapeHtml(notes)}</p>
-                <div class="flex flex-wrap gap-2 justify-center sm:justify-start">
-                    <button type="button" onclick="addToCart('${bestSafeId}')" ${best.stock === 0 ? 'disabled' : ''} class="btn-luxury gold-bg text-black font-bold text-xs px-5 py-2.5 rounded-xl">
-                        ${escapeHtml(best.stock > 0 ? i18n[currentLang].add_to_cart : i18n[currentLang].out_of_stock)}
-                    </button>
-                    <button type="button" onclick="openProductDetail('${bestSafeId}')" class="text-xs border border-white/15 bg-white/5 hover:border-[#D4AF37]/50 text-zinc-200 px-4 py-2.5 rounded-xl transition">
-                        ${escapeHtml(i18n[currentLang].details_btn)}
-                    </button>
-                </div>
-            </div>
-        </div>
-    `;
-}
-
-// ==========================================
 // SHOPPING CART & CHECKOUT
 // ==========================================
 
@@ -1222,7 +1115,6 @@ ${itemsDetailText}
         cart = [];
         saveAndRenderCart();
         renderProducts();
-        renderScentFinder();
         if (isOwnerAuthenticated()) renderAdmin();
         toggleCart();
         e.target.reset();
@@ -1376,7 +1268,6 @@ function quickUpdateProduct(id, field, value) {
     markLocalDirty();
     localStorage.setItem('mario_products', JSON.stringify(products));
     renderProducts();
-    renderScentFinder();
     updateDashboardStatsOnly();
     pushStoreDataToCloud();
     showToast('تم حفظ التعديل ومزامنته سحابياً ✓', 'success');
@@ -1557,7 +1448,6 @@ function clearFormProductImage(silent = false) {
                 markLocalDirty();
                 localStorage.setItem('mario_products', JSON.stringify(products));
                 renderProducts();
-                renderScentFinder();
                 renderAdmin();
                 pushStoreDataToCloud();
             }
@@ -1605,7 +1495,6 @@ function saveProduct(e) {
         markLocalDirty();
         localStorage.setItem('mario_products', JSON.stringify(products));
         renderProducts();
-        renderScentFinder();
         renderAdmin();
         resetProductForm();
         pushStoreDataToCloud();
@@ -1686,7 +1575,6 @@ function removeProductImage(id) {
     }
 
     renderProducts();
-    renderScentFinder();
     renderAdmin();
     pushStoreDataToCloud();
     showToast('تم حذف صورة العطر والعودة للزجاجة الافتراضية ✓', 'success');
@@ -1705,7 +1593,6 @@ function clearAllProductImages() {
         }
 
         renderProducts();
-        renderScentFinder();
         renderAdmin();
         pushStoreDataToCloud();
         showToast('تم حذف صور جميع العطور ومزامنة المتجر ✓', 'success');
@@ -1718,7 +1605,6 @@ function deleteProduct(id) {
         markLocalDirty();
         localStorage.setItem('mario_products', JSON.stringify(products));
         renderProducts();
-        renderScentFinder();
         renderAdmin();
         pushStoreDataToCloud();
         showToast('تم حذف العطر من المتجر', 'gold');
@@ -1731,7 +1617,6 @@ function clearDemoProducts() {
         markLocalDirty();
         localStorage.setItem('mario_products', JSON.stringify(products));
         renderProducts();
-        renderScentFinder();
         renderAdmin();
         pushStoreDataToCloud();
         showToast('تم مسح جميع العطور', 'gold');
@@ -1860,7 +1745,6 @@ function importBackup(e) {
             }
             applyCustomTexts();
             renderProducts();
-            renderScentFinder();
             if (isOwnerAuthenticated()) renderAdmin();
             pushStoreDataToCloud();
             showToast('تم استيراد المنتجات والإعدادات ومزامنتها بنجاح!', 'success');
@@ -2020,7 +1904,6 @@ function fetchStoreDataFromCloud(showAlert = false) {
             applyCustomTexts();
             updateWhatsAppLinks();
             renderProducts();
-            renderScentFinder();
             if (isOwnerAuthenticated()) renderAdmin();
             if (showAlert) showToast('✅ تم سحب أحدث البيانات من السحابة بنجاح!', 'success');
         })
@@ -2341,7 +2224,6 @@ function toggleLanguage() {
 
     updateWhatsAppLinks();
     renderProducts(currentFilter);
-    renderScentFinder();
     saveAndRenderCart();
 }
 
@@ -2368,7 +2250,6 @@ document.addEventListener('DOMContentLoaded', () => {
     applyCustomTexts();
     updateWhatsAppLinks();
     renderProducts('all');
-    renderScentFinder();
     saveAndRenderCart();
     handlePaymentChange();
     fetchStoreDataFromCloud();
