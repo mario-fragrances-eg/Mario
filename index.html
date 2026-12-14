@@ -460,6 +460,18 @@
                             <textarea id="edit-hero-sub" rows="2" class="w-full bg-black/60 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2 text-sm outline-none"></textarea>
                         </div>
 
+                        <!-- Drag-and-Drop Homepage Section Ordering -->
+                        <div class="p-3.5 bg-black/50 rounded-xl border border-[#D4AF37]/30 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="block text-xs text-amber-300 font-bold">↕️ ترتيب أقسام الصفحة الرئيسية (سحب وإفلات)</span>
+                                <button type="button" onclick="resetSectionOrder()" class="text-[11px] text-zinc-400 hover:text-[#D4AF37] transition underline">
+                                    استعادة الافتراضي
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-zinc-400">اسحب أي قسم لأعلى أو لأسفل أو استخدم الأسهم، وسيُحفظ الترتيب تلقائياً.</p>
+                            <div id="section-order-list" class="space-y-2"></div>
+                        </div>
+
                         <div class="p-3 bg-black/40 rounded-xl border border-white/10 space-y-2">
                             <span class="block text-xs text-amber-300 font-bold">✨ إعدادات الاقتراح الذكي داخل السلة</span>
                             <div class="grid grid-cols-3 gap-2">

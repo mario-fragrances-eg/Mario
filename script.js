@@ -9,6 +9,34 @@ let currentAdminTab = 'all';
 let removeProductImageFlag = false;
 let ownerPassword = localStorage.getItem('mario_owner_password') || 'mario2026';
 
+// Homepage Section Ordering (Drag & Drop)
+const DEFAULT_SECTION_ORDER = ['products-section', 'why-mario-section', 'faq-section'];
+const SECTION_LABELS = {
+    'products-section': { ar: 'المجموعة العطرية (Products)', en: 'Fragrance Collection' },
+    'why-mario-section': { ar: 'لماذا MARIO (Why MARIO)', en: 'Why MARIO' },
+    'faq-section': { ar: 'الأسئلة الشائعة (FAQ)', en: 'FAQ' }
+};
+
+let sectionOrder = [];
+let draggedSectionId = null;
+
+function normalizeSectionOrder(rawList) {
+    const valid = Array.isArray(rawList)
+        ? rawList.filter(id => DEFAULT_SECTION_ORDER.includes(id))
+        : [];
+    const unique = [...new Set(valid)];
+    DEFAULT_SECTION_ORDER.forEach(id => {
+        if (!unique.includes(id)) unique.push(id);
+    });
+    return unique;
+}
+
+try {
+    sectionOrder = normalizeSectionOrder(JSON.parse(localStorage.getItem('mario_section_order')));
+} catch (_) {
+    sectionOrder = [...DEFAULT_SECTION_ORDER];
+}
+
 // Live Orders Stream & Sync State
 let ordersEventSource = null;
 let ordersLiveTimer = null;
@@ -422,6 +450,124 @@ function cleanWhatsAppNumber(phone) {
         num = '2' + num;
     }
     return num || '201284955769';
+}
+
+// ==========================================
+// HOMEPAGE SECTION ORDERING (DRAG & DROP)
+// ==========================================
+
+function applySectionOrder() {
+    const mainEl = document.getElementById('store-view');
+    if (!mainEl) return;
+    sectionOrder = normalizeSectionOrder(sectionOrder);
+    sectionOrder.forEach(secId => {
+        const secEl = document.getElementById(secId);
+        if (secEl && secEl.parentElement === mainEl) {
+            mainEl.appendChild(secEl);
+        }
+    });
+}
+
+function renderSectionOrderManager() {
+    const listEl = document.getElementById('section-order-list');
+    if (!listEl) return;
+    sectionOrder = normalizeSectionOrder(sectionOrder);
+
+    listEl.innerHTML = sectionOrder.map((secId, index) => {
+        const labelObj = SECTION_LABELS[secId] || { ar: secId, en: secId };
+        const title = currentLang === 'ar' ? labelObj.ar : labelObj.en;
+        return `
+            <div draggable="true" data-secid="${secId}"
+                ondragstart="handleSectionDragStart(event, '${secId}')"
+                ondragover="handleSectionDragOver(event, '${secId}')"
+                ondragleave="handleSectionDragLeave(event)"
+                ondrop="handleSectionDrop(event, '${secId}')"
+                ondragend="handleSectionDragEnd()"
+                class="section-order-item flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-black/70 border border-white/10 cursor-grab active:cursor-grabbing">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="gold-text text-sm font-bold">⋮⋮</span>
+                    <span class="text-xs font-semibold text-white truncate">${escapeHtml(title)}</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="moveSection('${secId}', -1)" ${index === 0 ? 'disabled' : ''}
+                        class="px-2 py-0.5 text-xs rounded bg-white/5 hover:bg-white/10 disabled:opacity-30 text-zinc-200 transition">↑</button>
+                    <button type="button" onclick="moveSection('${secId}', 1)" ${index === sectionOrder.length - 1 ? 'disabled' : ''}
+                        class="px-2 py-0.5 text-xs rounded bg-white/5 hover:bg-white/10 disabled:opacity-30 text-zinc-200 transition">↓</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function handleSectionDragStart(e, secId) {
+    draggedSectionId = secId;
+    if (e.currentTarget) e.currentTarget.classList.add('dragging');
+    if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', secId);
+    }
+}
+
+function handleSectionDragOver(e, targetId) {
+    e.preventDefault();
+    if (!draggedSectionId || draggedSectionId === targetId) return;
+    document.querySelectorAll('#section-order-list .section-order-item').forEach(el => {
+        el.classList.toggle('drag-over', el.dataset.secid === targetId);
+    });
+}
+
+function handleSectionDragLeave(e) {
+    if (e.currentTarget) e.currentTarget.classList.remove('drag-over');
+}
+
+function handleSectionDrop(e, targetId) {
+    e.preventDefault();
+    const sourceId = draggedSectionId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+    clearSectionDragClasses();
+    if (!sourceId || sourceId === targetId) return;
+
+    const fromIdx = sectionOrder.indexOf(sourceId);
+    const toIdx = sectionOrder.indexOf(targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    sectionOrder.splice(fromIdx, 1);
+    sectionOrder.splice(toIdx, 0, sourceId);
+    persistSectionOrder();
+}
+
+function handleSectionDragEnd() {
+    draggedSectionId = null;
+    clearSectionDragClasses();
+}
+
+function clearSectionDragClasses() {
+    document.querySelectorAll('#section-order-list .section-order-item').forEach(el => {
+        el.classList.remove('dragging', 'drag-over');
+    });
+}
+
+function moveSection(secId, delta) {
+    const idx = sectionOrder.indexOf(secId);
+    const nextIdx = idx + delta;
+    if (idx === -1 || nextIdx < 0 || nextIdx >= sectionOrder.length) return;
+    sectionOrder.splice(idx, 1);
+    sectionOrder.splice(nextIdx, 0, secId);
+    persistSectionOrder();
+}
+
+function resetSectionOrder() {
+    sectionOrder = [...DEFAULT_SECTION_ORDER];
+    persistSectionOrder(currentLang === 'ar' ? 'تمت استعادة الترتيب الافتراضي للأقسام ✓' : 'Default section order restored ✓');
+}
+
+function persistSectionOrder(customMsg) {
+    sectionOrder = normalizeSectionOrder(sectionOrder);
+    markLocalDirty();
+    localStorage.setItem('mario_section_order', JSON.stringify(sectionOrder));
+    applySectionOrder();
+    renderSectionOrderManager();
+    pushStoreDataToCloud();
+    showToast(customMsg || (currentLang === 'ar' ? 'تم تحديث ترتيب الأقسام ومزامنته ✓' : 'Section order updated & synced ✓'), 'success');
 }
 
 // ==========================================
@@ -1300,6 +1446,7 @@ function updateDashboardStatsOnly() {
 function renderAdmin() {
     updateDashboardStatsOnly();
     updateCloudStatusBadge();
+    renderSectionOrderManager();
 
     const cloudInput = document.getElementById('cloud-endpoint-input');
     if (cloudInput) cloudInput.value = cloudEndpoint;
@@ -1634,6 +1781,7 @@ function exportBackup() {
         vfWallet,
         texts: defaultTexts,
         themeColor: savedThemeColor,
+        sectionOrder,
         products,
         orders
     };
@@ -1695,6 +1843,7 @@ function saveStoreSettings() {
     }
 
     applyCustomTexts();
+    applySectionOrder();
     updateWhatsAppLinks();
     renderProducts();
     pushStoreDataToCloud();
@@ -1731,6 +1880,10 @@ function importBackup(e) {
                 savedThemeColor = data.themeColor;
                 localStorage.setItem('mario_theme_color', savedThemeColor);
             }
+            if (data.sectionOrder) {
+                sectionOrder = normalizeSectionOrder(data.sectionOrder);
+                localStorage.setItem('mario_section_order', JSON.stringify(sectionOrder));
+            }
             if (data.vfWallet) {
                 vfWallet = data.vfWallet;
                 localStorage.setItem('mario_vf_wallet', vfWallet);
@@ -1744,6 +1897,7 @@ function importBackup(e) {
                 });
             }
             applyCustomTexts();
+            applySectionOrder();
             renderProducts();
             if (isOwnerAuthenticated()) renderAdmin();
             pushStoreDataToCloud();
@@ -1831,6 +1985,7 @@ function pushStoreDataToCloud(showAlert = false) {
         products: products,
         texts: defaultTexts,
         themeColor: savedThemeColor,
+        sectionOrder: sectionOrder,
         vfWallet: vfWallet,
         ownerWhatsApp: ownerWhatsApp,
         updatedAt: new Date().toISOString()
@@ -1891,6 +2046,10 @@ function fetchStoreDataFromCloud(showAlert = false) {
                     savedThemeColor = data.themeColor;
                     localStorage.setItem('mario_theme_color', savedThemeColor);
                 }
+                if (data.sectionOrder) {
+                    sectionOrder = normalizeSectionOrder(data.sectionOrder);
+                    localStorage.setItem('mario_section_order', JSON.stringify(sectionOrder));
+                }
                 if (data.vfWallet) {
                     vfWallet = data.vfWallet;
                     localStorage.setItem('mario_vf_wallet', vfWallet);
@@ -1902,6 +2061,7 @@ function fetchStoreDataFromCloud(showAlert = false) {
             }
             localStorage.removeItem('mario_local_dirty');
             applyCustomTexts();
+            applySectionOrder();
             updateWhatsAppLinks();
             renderProducts();
             if (isOwnerAuthenticated()) renderAdmin();
@@ -2223,6 +2383,7 @@ function toggleLanguage() {
     }
 
     updateWhatsAppLinks();
+    renderSectionOrderManager();
     renderProducts(currentFilter);
     saveAndRenderCart();
 }
@@ -2248,6 +2409,7 @@ window.addEventListener('online', retryPendingOrdersSync);
 document.addEventListener('DOMContentLoaded', () => {
     ['mario_brand_logo', 'mario_hero_tag', 'mario_hero_title', 'mario_hero_cta', 'mario_collection_title', 'mario_footer_sub'].forEach(k => localStorage.removeItem(k));
     applyCustomTexts();
+    applySectionOrder();
     updateWhatsAppLinks();
     renderProducts('all');
     saveAndRenderCart();
