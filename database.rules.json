@@ -1,0 +1,60 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "mario_admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+    "mario_store_data": {
+      ".read": true,
+      ".write": "auth != null && root.child('mario_admins').child(auth.uid).val() === true"
+    },
+    "mario_store_data_orders": {
+      ".read": "auth != null && root.child('mario_admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('mario_admins').child(auth.uid).val() === true",
+      "$id": {
+        "id": {
+          ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.isString() && newData.val() === $id)"
+        },
+        "date": {
+          ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.isString() && newData.val().length <= 100)"
+        },
+        "createdAt": {
+          ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.isNumber() && newData.val() > 0 && newData.val() <= now + 300000)"
+        },
+        "customer": {
+          ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.isString() && newData.val().length >= 1 && newData.val().length <= 120)"
+        },
+        "phone": {
+          ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.isString() && newData.val().matches(/^[+0-9 -]{8,24}$/))"
+        },
+        "address": {
+          ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.isString() && newData.val().length >= 1 && newData.val().length <= 500)"
+        },
+        "items": {
+          ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.isString() && newData.val().length >= 1 && newData.val().length <= 2000)"
+        },
+        "total": {
+          ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000)"
+        },
+        "payment": {
+          ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.isString() && newData.val().length <= 180)"
+        },
+        "method": {
+          ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.val() === 'cod' || newData.val() === 'vodafone_cash')"
+        },
+        "status": {
+          ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.isString() && newData.val().length <= 80)"
+        },
+        "$other": {
+          ".validate": "auth != null && root.child('mario_admins').child(auth.uid).val() === true"
+        },
+        ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || newData.hasChildren(['id', 'date', 'createdAt', 'customer', 'phone', 'address', 'items', 'total', 'payment', 'method', 'status'])",
+        ".write": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (!data.exists() && newData.exists() && $id.matches(/^ORD-([1-9][0-9]{3}|[A-Za-z0-9_-]{20})$/) && newData.child('status').val() === 'جديد (قيد المراجعة)' && newData.child('id').val() === $id)"
+      }
+    }
+  }
+}

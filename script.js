@@ -7,7 +7,11 @@ let currentLang = 'ar';
 let currentFilter = 'all';
 let currentAdminTab = 'all';
 let removeProductImageFlag = false;
-let ownerPassword = localStorage.getItem('mario_owner_password') || 'mario2026';
+let cloudReady = false;
+let catalogReady = false;
+let ordersUnsubscribe = null;
+let ordersWatchGeneration = 0;
+let pendingCheckout = false;
 
 // Homepage Section Ordering (Drag & Drop)
 const DEFAULT_SECTION_ORDER = ['products-section', 'why-mario-section', 'faq-section'];
@@ -43,28 +47,10 @@ let ordersLiveTimer = null;
 let initialOrdersLoaded = false;
 let knownOrderIds = new Set();
 
-// Fixed Owner WhatsApp & Mobile Cash (01284955769)
-const DEFAULT_PHONE = '201284955769';
-let savedWhatsApp = localStorage.getItem('mario_owner_whatsapp');
-if (!savedWhatsApp || savedWhatsApp === '201000000000' || savedWhatsApp === '01000000000' || savedWhatsApp === '201279001424' || savedWhatsApp === '01279001424') {
-    savedWhatsApp = DEFAULT_PHONE;
-    localStorage.setItem('mario_owner_whatsapp', DEFAULT_PHONE);
-}
-let ownerWhatsApp = savedWhatsApp;
-
-let savedVf = localStorage.getItem('mario_vf_wallet');
-if (!savedVf || savedVf === '01000000000' || savedVf === '01279001424') {
-    savedVf = '01284955769';
-    localStorage.setItem('mario_vf_wallet', '01284955769');
-}
-let vfWallet = savedVf;
-
-// Pre-configured Live Cloud Sync Endpoint (Firebase Realtime Database URL)
-const DEFAULT_CLOUD_ENDPOINT = 'https://my-amario-default-rtdb.europe-west1.firebasedatabase.app/mario_store_data.json';
-let cloudEndpoint = localStorage.getItem('mario_cloud_endpoint') || DEFAULT_CLOUD_ENDPOINT;
-if (!localStorage.getItem('mario_cloud_endpoint')) {
-    localStorage.setItem('mario_cloud_endpoint', DEFAULT_CLOUD_ENDPOINT);
-}
+// Public contact information is read from the owner's catalog settings.
+let ownerWhatsApp = '';
+let vfWallet = '';
+const cloudEndpoint = window.MARIO_FIREBASE_CONFIG?.databaseURL || '';
 
 // LOCKED / IMMUTABLE BRAND IDENTITY & TEXTS (Cannot be modified by anyone)
 const LOCKED_BRAND = Object.freeze({
@@ -86,74 +72,11 @@ const defaultTexts = {
 let savedThemeColor = localStorage.getItem('mario_theme_color') || '#D4AF37';
 
 // Default official products catalog
-const defaultProducts = [
-    {
-        id: 1795270536553,
-        name_ar: "سترونجر ويذ يو إنتنسلي",
-        name_en: "Stronger with you intensely",
-        category: "men",
-        price: 350,
-        stock: 10,
-        notes_ar: "الافتتاحية: الفلفل الوردي.  القلب: اللافندر والميرمية.  القاعدة: خشب العنبر والفانيليا.",
-        notes_en: "Top Notes: Pink Pepper Heart Notes: Lavender and Sage Base Notes: Amberwood and Vanilla",
-        size: "50ml",
-        image: "",
-        color: "from-amber-950/60 to-black"
-    },
-    {
-        id: 1795271862476,
-        name_ar: "لو مال إليكسير",
-        name_en: "Le Male Elixir",
-        category: "men",
-        price: 370,
-        stock: 10,
-        notes_ar: "الافتتاحية: النعناع واللافندر، القلب: الفانيليا والراتينج، القاعدة: العسل وفول التونكا والتبغ",
-        notes_en: "Mint and Lavender, Heart Notes: Vanilla and Benzoin, Base Notes: Honey, Tonka Bean, and Tobacco",
-        size: "50ml",
-        image: "",
-        color: "from-amber-950/60 to-black"
-    },
-    {
-        id: 1795272486355,
-        name_ar: "يارا كاندي",
-        name_en: "Yara Candy",
-        category: "women",
-        price: 350,
-        stock: 10,
-        notes_ar: "الافتتاحية: اليوسفي الأخضر والكشمش الأسود، القلب: حلوى الفراولة والوردية، القاعدة: خشب الصندل والفانيليا والمسك والعنبر",
-        notes_en: "Green Tangerine and Blackcurrant, Heart Notes: Strawberry Candy and Gardenia, Base Notes: Sandalwood, Vanilla, Musk, and Amber",
-        size: "50ml",
-        image: "",
-        color: "from-rose-950/60 to-black"
-    },
-    {
-        id: 1795297754689,
-        name_ar: "الثائر",
-        name_en: "Althaer",
-        category: "men",
-        price: 350,
-        stock: 10,
-        notes_ar: "الافتتاحية: البرغموت والليمون، القلب: الورد والياسمين، القاعدة: العنبر والخشب ",
-        notes_en: "Bergamot and Lemon, Heart Notes: Rose and Jasmine, Base Notes: Amber and Wood",
-        size: "50ml",
-        image: "",
-        color: "from-zinc-800 to-black"
-    }
-];
+const defaultProducts = [];
 
 // Safe LocalStorage Loaders
 let products = [];
-try {
-    const stored = JSON.parse(localStorage.getItem('mario_products'));
-    if (stored && Array.isArray(stored) && stored.length > 0 && stored[0].id !== 1) {
-        products = stored;
-    } else {
-        products = [...defaultProducts];
-        localStorage.setItem('mario_products', JSON.stringify(products));
-    }
-} catch (e) {
-    products = [...defaultProducts];
-}
+// Fetch the actual catalog from Firebase; never auto-upload cached products.
 
 let cart = [];
 try {
@@ -162,13 +85,12 @@ try {
     cart = [];
 }
 
+// Keep customer orders in memory for an authenticated owner only.
 let orders = [];
-try {
-    orders = JSON.parse(localStorage.getItem('mario_orders')) || [];
-    orders.forEach(o => { if (o && o.id) knownOrderIds.add(o.id); });
-} catch (e) {
-    orders = [];
+for (const key of ['mario_owner_password','mario_orders','mario_cloud_endpoint','mario_owner_whatsapp','mario_vf_wallet','mario_local_dirty','mario_local_updated_at']) {
+    localStorage.removeItem(key);
 }
+sessionStorage.removeItem('mario_owner_authenticated');
 
 // Translations Dictionary
 const i18n = {
@@ -233,7 +155,7 @@ const i18n = {
         btn_add_perfume: "إضافة العطر",
         orders_list_title: "الطلبات الواردة من الزبائن (خانة المالك)",
         auth_modal_title: "منطقة خاصة بالمالك فقط",
-        auth_modal_sub: "يرجى إدخال كلمة مرور المالك للوصول إلى لوحة التحكم والتعديل على المتجر",
+        auth_modal_sub: "سجّل الدخول بالبريد الإلكتروني وكلمة المرور لحساب المالك.",
         btn_login_admin: "تسجيل الدخول كمالك",
         btn_cancel: "إلغاء والعودة للمتجر",
         order_success_title: "تم تسجيل طلبك بنجاح!",
@@ -380,8 +302,8 @@ function closeAppConfirm() {
 }
 
 function markLocalDirty() {
-    localStorage.setItem('mario_local_dirty', 'true');
-    localStorage.setItem('mario_local_updated_at', String(Date.now()));
+
+
 }
 
 function playNewOrderChime() {
@@ -436,20 +358,20 @@ function showToast(message, type = 'gold') {
 }
 
 function formatDisplayPhone(phone) {
-    const clean = (phone || '').replace(/\D/g, '');
+    const clean = String(phone || '').replace(/\D/g, '');
     if (clean.startsWith('20') && clean.length === 12) {
         return '0' + clean.substring(2);
     }
-    return clean || '01284955769';
+    return clean;
 }
 
 function cleanWhatsAppNumber(phone) {
-    let num = (phone || '').replace(/\D/g, '');
+    let num = String(phone || '').replace(/\D/g, '');
     if (num.startsWith('002')) num = num.substring(2);
     if (num.startsWith('01') && num.length === 11) {
         num = '2' + num;
     }
-    return num || '201284955769';
+    return num;
 }
 
 // ==========================================
@@ -561,6 +483,7 @@ function resetSectionOrder() {
 }
 
 function persistSectionOrder(customMsg) {
+    if (!isOwnerAuthenticated()) return;
     sectionOrder = normalizeSectionOrder(sectionOrder);
     markLocalDirty();
     localStorage.setItem('mario_section_order', JSON.stringify(sectionOrder));
@@ -615,7 +538,7 @@ function updateWhatsAppLinks() {
 
     const waBtn = document.getElementById('whatsapp-support-btn');
     if (waBtn) {
-        waBtn.href = `https://api.whatsapp.com/send?phone=${num}&text=${text}`;
+        if (num) { waBtn.href = `https://api.whatsapp.com/send?phone=${num}&text=${text}`; waBtn.removeAttribute('aria-disabled'); } else { waBtn.removeAttribute('href'); waBtn.setAttribute('aria-disabled','true'); }
     }
 
     const adminActiveWa = document.getElementById('admin-active-wa-display');
@@ -724,7 +647,7 @@ function getCategoryLabel(cat) {
 // ==========================================
 
 function isOwnerAuthenticated() {
-    return sessionStorage.getItem('mario_owner_authenticated') === 'true';
+    return window.MARIOCloud?.isOwner() === true;
 }
 
 function clearAdminHash() {
@@ -754,12 +677,14 @@ function openAdminAuth() {
         input.classList.remove('shake-input');
     }
     if (modal) modal.classList.remove('hidden');
-    setTimeout(() => { if (input) input.focus(); }, 150);
+    setTimeout(() => document.getElementById('admin-email-input')?.focus(), 150);
 }
 
 function closeAdminAuth(clearHash = true) {
     const modal = document.getElementById('admin-auth-modal');
     if (modal) modal.classList.add('hidden');
+    const pass = document.getElementById('admin-pass-input');
+    if (pass) pass.value = '';
     if (clearHash) clearAdminHash();
 }
 
@@ -769,36 +694,66 @@ function toggleAuthPassVisibility() {
     input.type = input.type === 'password' ? 'text' : 'password';
 }
 
-function handleAdminLogin(e) {
+async function handleAdminLogin(e) {
     e.preventDefault();
     const input = document.getElementById('admin-pass-input');
+    const email = document.getElementById('admin-email-input');
     const err = document.getElementById('admin-auth-error');
-    const entered = (input ? input.value : '').trim();
-
-    if (entered === ownerPassword) {
-        sessionStorage.setItem('mario_owner_authenticated', 'true');
+    const button = e.currentTarget.querySelector('button[type="submit"]');
+    if (button.disabled) return;
+    button.disabled = true;
+    if (err) err.classList.add('hidden');
+    try {
+        if (!cloudReady) throw new Error('not-ready');
+        await window.MARIOCloud.signIn(email.value.trim(),input.value);
+        input.value = '';
         closeAdminAuth(false);
+        await fetchStoreDataFromCloud();
         switchView('admin');
-        showToast(currentLang === 'ar' ? 'أهلاً بك في لوحة تحكم المالك 👑' : 'Welcome to Owner Dashboard', 'success');
-    } else {
+        showToast(currentLang === 'ar' ? 'تم تسجيل دخول المالك بأمان.' : 'Owner signed in.', 'success');
+    } catch (_) {
+        input.value = '';
         if (err) {
-            err.innerText = currentLang === 'ar' ? 'عفواً! كلمة المرور غير صحيحة.' : 'Incorrect Password! Access Denied.';
+            err.textContent = cloudReady
+                ? (currentLang === 'ar' ? 'تعذر تسجيل الدخول. تأكد من البيانات وصلاحيات حساب المالك.' : 'Sign-in failed. Check your account and owner permissions.')
+                : (currentLang === 'ar' ? 'لم يتم تفعيل إعدادات Firebase بعد.' : 'Firebase has not been configured yet.');
             err.classList.remove('hidden');
         }
-        if (input) {
-            input.classList.remove('shake-input');
-            void input.offsetWidth;
-            input.classList.add('shake-input');
-            input.focus();
-        }
-    }
+        input.classList.remove('shake-input');
+        void input.offsetWidth;
+        input.classList.add('shake-input');
+        input.focus();
+    } finally { button.disabled = false; }
 }
 
-function adminLogout() {
-    sessionStorage.removeItem('mario_owner_authenticated');
+async function adminLogout() {
     stopOrdersLiveSync();
+    clearOwnerData();
     switchView('store');
-    showToast(currentLang === 'ar' ? 'تم تسجيل خروج المالك بنجاح.' : 'Logged out successfully.', 'gold');
+    try { await window.MARIOCloud.signOut(); }
+    catch (_) { showToast('تعذر إنهاء الجلسة على Firebase. أغلق الصفحة.', 'error'); return; }
+    showToast(currentLang === 'ar' ? 'تم تسجيل خروج المالك.' : 'Logged out successfully.', 'gold');
+}
+function clearOwnerData() {
+    orders = [];
+    initialOrdersLoaded = false;
+    knownOrderIds.clear();
+    updateDashboardStatsOnly();
+    const list = document.getElementById('orders-table-body');
+    if (list) list.replaceChildren();
+    const field = document.getElementById('admin-pass-input');
+    if (field) field.value = '';
+}
+async function resetOwnerPassword() {
+    const email = document.getElementById('admin-email-input');
+    if (!email.reportValidity()) return;
+    try {
+        if (!cloudReady) throw new Error('not-ready');
+        await window.MARIOCloud.resetPassword(email.value.trim());
+        showToast(currentLang === 'ar' ? 'إذا كان الحساب موجودًا ستصلك رسالة لإعادة تعيين كلمة المرور.' : 'If the account exists, a reset email will be sent.', 'success');
+    } catch (_) {
+        showToast(currentLang === 'ar' ? 'تعذر طلب إعادة التعيين حاليًا.' : 'Password reset unavailable.', 'error');
+    }
 }
 
 // ==========================================
@@ -808,6 +763,9 @@ function adminLogout() {
 function handlePaymentChange() {
     const paymentSelect = document.getElementById('payment-method');
     if (!paymentSelect) return;
+    const walletOption = paymentSelect.querySelector('option[value="vodafone_cash"]');
+    if (walletOption) walletOption.disabled = !vfWallet;
+    if (!vfWallet && paymentSelect.value === 'vodafone_cash') paymentSelect.value = 'cod';
     const method = paymentSelect.value;
     const vfBox = document.getElementById('vf-cash-box');
     const vfDisplay = document.getElementById('vf-wallet-display');
@@ -1168,112 +1126,66 @@ function toggleCart(forceOpen = false) {
 
 async function submitOrder(e) {
     e.preventDefault();
-    if (cart.length === 0) {
-        showToast(currentLang === 'ar' ? 'أضف منتجات للسلة أولاً!' : 'Cart is empty!', 'error');
+    if (pendingCheckout) return;
+    const button = document.getElementById('checkout-submit-btn');
+    const previous = button.innerHTML;
+    if (!cart.length) { showToast('السلة فارغة.', 'error'); return; }
+    if (!cloudReady || !catalogReady || !ownerWhatsApp) {
+        showToast(currentLang === 'ar' ? 'الطلبات غير متاحة مؤقتًا. حاول لاحقًا.' : 'Checkout is temporarily unavailable.', 'error');
         return;
     }
-
-    const submitBtn = document.getElementById('checkout-submit-btn');
-    const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
-    if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = `<span>⏳</span> <span>${currentLang === 'ar' ? 'جاري تسجيل الطلب وإرسال الفاتورة...' : 'Logging order & opening WhatsApp...'}</span>`;
-    }
-
+    pendingCheckout = true;
+    button.disabled = true;
     try {
+        if (!await fetchStoreDataFromCloud()) throw new Error('catalog-unavailable');
+        if (!ownerWhatsApp) throw new Error('contact-unavailable');
+        const items = cart.map(item => {
+            const product = String(item.id) === '999'
+                ? { name_ar:defaultTexts.upsellName, price:Number(defaultTexts.upsellPrice), stock:99 }
+                : findProductById(item.id);
+            if (!product || !Number.isInteger(item.qty) || item.qty < 1 || item.qty > Number(product.stock) ||
+                !Number.isFinite(Number(product.price)) || Number(product.price) < 0) throw new Error('stock-or-price-changed');
+            return {name:product.name_ar, qty:item.qty, price:Number(product.price)};
+        });
+        const orderTotal = items.reduce((sum,item) => sum + item.qty * item.price,0);
+        if (orderTotal !== cart.reduce((sum,item)=>sum + item.qty * Number(item.price),0)) {
+            cart = cart.map((item,i) => ({...item,price:items[i].price}));
+            saveAndRenderCart();
+            showToast('تغيّر السعر. راجع السلة ثم أكد الطلب مرة أخرى.', 'error');
+            return;
+        }
+        if (orderTotal < 0 || orderTotal > 10000000 || !Number.isFinite(orderTotal)) throw new Error('invalid-total');
         const method = document.getElementById('payment-method').value;
-        const senderPhone = document.getElementById('vf-sender-phone').value.trim();
-        const custName = document.getElementById('cust-name').value.trim();
-        const custPhone = document.getElementById('cust-phone').value.trim();
-        const custAddress = document.getElementById('cust-address').value.trim();
-
-        const paymentLabel = method === 'vodafone_cash'
-            ? `دفع كاش / محفظة إلكترونية (رقم المحول: ${senderPhone || 'غير مسجل'})`
-            : 'الدفع عند الاستلام (Cash on Delivery)';
-
-        const now = new Date();
-        const formattedDate = now.toLocaleDateString('ar-EG', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
+        if (!['cod','vodafone_cash'].includes(method) || (method === 'vodafone_cash' && !vfWallet)) throw new Error('invalid-payment');
+        const sender = document.getElementById('vf-sender-phone').value.trim();
+        const customer = document.getElementById('cust-name').value.trim();
+        const phone = document.getElementById('cust-phone').value.trim();
+        const address = document.getElementById('cust-address').value.trim();
+        const payment = method === 'vodafone_cash'
+            ? 'محفظة إلكترونية' + (sender ? ' (' + sender + ')' : '') : 'الدفع عند الاستلام';
+        const summary = items.map(item => item.name + ' (' + item.qty + ')').join(' + ');
+        if (!customer || customer.length > 120 || !/^[+0-9 -]{8,24}$/.test(phone) ||
+            !address || address.length > 500 || sender.length > 24 || summary.length > 2000) throw new Error('invalid-customer');
+        const order = await window.MARIOCloud.createOrder({
+            date:new Date().toLocaleString('ar-EG'), customer, phone, address,
+            items:summary, total:orderTotal, payment, method, status:'جديد (قيد المراجعة)'
         });
-
-        const orderTotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
-        const orderItemsSummary = cart.map(i => `${i.name_ar} (${i.qty})`).join(' + ');
-
-        const newOrder = {
-            id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
-            date: formattedDate,
-            createdAt: Date.now(),
-            customer: custName,
-            phone: custPhone,
-            address: custAddress,
-            items: orderItemsSummary,
-            total: orderTotal,
-            payment: paymentLabel,
-            method: method,
-            status: 'جديد (قيد المراجعة)'
-        };
-
-        // Deduct stock locally and patch only the stock field in Firebase (without overwriting owner catalog/settings)
-        cart.forEach(item => {
-            const prod = findProductById(item.id);
-            if (prod) {
-                prod.stock = Math.max(0, prod.stock - item.qty);
-                syncProductStockToCloud(prod);
-            }
-        });
-
-        knownOrderIds.add(newOrder.id);
-        orders.unshift(newOrder);
-        localStorage.setItem('mario_orders', JSON.stringify(orders));
-        localStorage.setItem('mario_products', JSON.stringify(products));
-
-        // Wait for order to reach Firebase BEFORE mobile browser switches to WhatsApp
-        await Promise.race([
-            pushOrderToCloud(newOrder),
-            new Promise(resolve => setTimeout(resolve, 2500))
-        ]);
-
-        const itemsDetailText = cart.map(i => `• ${i.name_ar} × ${i.qty} = ${i.price * i.qty} EGP`).join('\n');
-        const waOrderMessage = `🛍️ *طلب جديد من متجر ${LOCKED_BRAND.brandLogo} Perfumes*
-----------------------------------------
-📦 *رقم الطلب:* ${newOrder.id}
-📅 *التاريخ:* ${formattedDate}
-
-👤 *اسم العميل:* ${custName}
-📞 *رقم الموبايل:* ${custPhone}
-📍 *العنوان:* ${custAddress}
-
-🧴 *المنتجات المطلوبة:*
-${itemsDetailText}
-
-💰 *الإجمالي المستحق:* ${orderTotal} EGP
-💳 *طريقة الدفع:* ${paymentLabel}
-----------------------------------------
-تم تسجيل الطلب في لوحة تحكم المتجر بنجاح.`;
-
-        const ownerNum = cleanWhatsAppNumber(ownerWhatsApp);
-        const waUrl = `https://api.whatsapp.com/send?phone=${ownerNum}&text=${encodeURIComponent(waOrderMessage)}`;
-
+        // Order acceptance and inventory changes are handled by the authenticated owner.
+        const message = [
+            'طلب MARIO جديد للمراجعة', 'رقم الطلب: ' + order.id, 'العميل: ' + customer,
+            'الهاتف: ' + phone, 'العنوان: ' + address, summary, 'الإجمالي: ' + orderTotal + ' EGP', payment
+        ].join('\n');
+        const waUrl = 'https://api.whatsapp.com/send?phone=' + encodeURIComponent(ownerWhatsApp) + '&text=' + encodeURIComponent(message);
         cart = [];
         saveAndRenderCart();
-        renderProducts();
-        if (isOwnerAuthenticated()) renderAdmin();
-        toggleCart();
+        document.getElementById('cart-drawer').classList.add('hidden');
         e.target.reset();
         handlePaymentChange();
-
-        showOrderSuccessModal(newOrder, waUrl);
-        window.open(waUrl, '_blank', 'noopener,noreferrer');
-    } finally {
-        if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = origBtnHtml;
-        }
-    }
+        showOrderSuccessModal(order,waUrl);
+        // The customer chooses to open the WhatsApp confirmation link.
+    } catch (_) {
+        showToast(currentLang === 'ar' ? 'تعذر إرسال الطلب. راجع البيانات والمخزون وحاول مرة أخرى.' : 'Order not submitted. Review your details and stock, then retry.', 'error');
+    } finally { pendingCheckout = false; button.disabled = false; button.innerHTML = previous; }
 }
 
 function showOrderSuccessModal(order, waUrl) {
@@ -1353,59 +1265,41 @@ function setAdminTab(tab) {
 // ADMIN ORDERS & INVENTORY MANAGEMENT
 // ==========================================
 
-function updateOrderStatus(orderId, newStatus) {
-    const order = orders.find(o => o.id === orderId);
-    if (order) {
-        order.status = newStatus;
-        localStorage.setItem('mario_orders', JSON.stringify(orders));
-        renderAdmin();
-        updateOrderStatusInCloud(orderId, newStatus);
-        showToast(`تم تحديث حالة الطلب ${orderId}`, 'gold');
+async function updateOrderStatus(orderId, newStatus) {
+    if (!isOwnerAuthenticated()) return;
+    if (!['جديد (قيد المراجعة)','تم التأكيد','جاري الشحن','تم التسليم','ملغي'].includes(newStatus)) return;
+    if (await updateOrderStatusInCloud(orderId,newStatus)) {
+        await fetchOrdersFromCloud();
+        showToast('تم تحديث الحالة. راجع الكمية والسعر وحدّث المخزون يدويًا عند التأكيد.', 'success');
     }
 }
 
 function deleteOrder(orderId) {
-    const confirmMsg = currentLang === 'ar'
-        ? `هل أنت متأكد من حذف الطلب رقم ${orderId} نهائياً؟`
-        : `Are you sure you want to permanently delete order ${orderId}?`;
-
-    openAppConfirm(confirmMsg, () => {
-        orders = orders.filter(o => o.id !== orderId);
-        knownOrderIds.delete(orderId);
-        localStorage.setItem('mario_orders', JSON.stringify(orders));
-        renderAdmin();
-        deleteOrderFromCloud(orderId);
-        showToast(`تم حذف الطلب ${orderId}`, 'gold');
+    if (!isOwnerAuthenticated()) return;
+    openAppConfirm('هل تريد حذف هذا الطلب نهائيًا؟', async () => {
+        if (!isOwnerAuthenticated()) return;
+        if (await deleteOrderFromCloud(orderId)) await fetchOrdersFromCloud();
     });
 }
 
 function clearAllOrders() {
-    if (orders.length === 0) {
-        showToast(currentLang === 'ar' ? 'سجل الطلبات فارغ بالفعل!' : 'Orders log is already empty!', 'gold');
-        return;
-    }
-
-    const confirmMsg = currentLang === 'ar'
-        ? 'تحذير: هل أنت متأكد من مسح جميع الطلبات المسجلة بالكامل؟ لا يمكن التراجع عن هذا الإجراء.'
-        : 'Warning: Are you sure you want to clear all recorded orders?';
-
-    openAppConfirm(confirmMsg, () => {
-        orders = [];
-        knownOrderIds.clear();
-        localStorage.setItem('mario_orders', JSON.stringify(orders));
-        renderAdmin();
-        clearAllOrdersInCloud();
-        showToast(currentLang === 'ar' ? 'تم مسح سجل الطلبات بالكامل.' : 'All orders cleared successfully.', 'success');
+    if (!isOwnerAuthenticated()) return;
+    openAppConfirm('هل تريد مسح جميع الطلبات نهائيًا؟ لا يمكن التراجع.', async () => {
+        if (!isOwnerAuthenticated()) return;
+        if (await clearAllOrdersInCloud()) await fetchOrdersFromCloud();
     });
 }
 
 function contactCustomerWhatsApp(phone, orderId) {
+    if (!isOwnerAuthenticated()) return;
     const num = cleanWhatsAppNumber(phone);
+    if (!num) return;
     const msg = encodeURIComponent(`مرحباً بك من متجر ${LOCKED_BRAND.brandLogo} للعطور! بخصوص طلبك رقم ${orderId}، نود إخبارك بأنه تم استلامه وجاري تجهيزه.`);
     window.open(`https://api.whatsapp.com/send?phone=${num}&text=${msg}`, '_blank', 'noopener,noreferrer');
 }
 
 function quickUpdateProduct(id, field, value) {
+    if (!isOwnerAuthenticated()) return;
     const prod = findProductById(id);
     if (!prod) return;
     const numVal = Number(value);
@@ -1444,6 +1338,7 @@ function updateDashboardStatsOnly() {
 }
 
 function renderAdmin() {
+    if (!isOwnerAuthenticated()) return;
     updateDashboardStatsOnly();
     updateCloudStatusBadge();
     renderSectionOrderManager();
@@ -1456,7 +1351,6 @@ function renderAdmin() {
         'edit-upsell-name': defaultTexts.upsellName,
         'edit-upsell-price': defaultTexts.upsellPrice,
         'edit-vf-wallet': vfWallet,
-        'edit-owner-pass': ownerPassword,
         'edit-owner-whatsapp': formatDisplayPhone(ownerWhatsApp)
     };
 
@@ -1530,7 +1424,7 @@ function renderAdmin() {
                 <td class="py-3 font-bold gold-text whitespace-nowrap">${Number(o.total)} EGP</td>
                 <td class="py-3 text-xs text-zinc-300">${escapeHtml(o.payment || '')}</td>
                 <td class="py-3">
-                    <select onchange="updateOrderStatus('${escapeHtml(o.id)}', this.value)" class="bg-black/70 border border-white/10 rounded-lg px-2 py-1 text-xs text-amber-300 outline-none">
+                    <select onchange="updateOrderStatus('${escapeHtml(String(o.id).replace(/[^A-Za-z0-9_-]/g,''))}', this.value)" class="bg-black/70 border border-white/10 rounded-lg px-2 py-1 text-xs text-amber-300 outline-none">
                         <option value="جديد (قيد المراجعة)" ${o.status === 'جديد (قيد المراجعة)' ? 'selected' : ''}>جديد (قيد المراجعة)</option>
                         <option value="تم التأكيد" ${o.status === 'تم التأكيد' ? 'selected' : ''}>تم التأكيد</option>
                         <option value="جاري الشحن" ${o.status === 'جاري الشحن' ? 'selected' : ''}>جاري الشحن</option>
@@ -1540,10 +1434,10 @@ function renderAdmin() {
                 </td>
                 <td class="py-3">
                     <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                        <button onclick="contactCustomerWhatsApp('${escapeHtml(o.phone)}', '${escapeHtml(o.id)}')" class="text-xs bg-emerald-950/60 text-emerald-300 border border-emerald-800 hover:bg-emerald-900 px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition" title="مراسلة الزبون على واتسابه">
+                        <button onclick="contactCustomerWhatsApp('${escapeHtml(cleanWhatsAppNumber(o.phone))}', '${escapeHtml(String(o.id).replace(/[^A-Za-z0-9_-]/g,''))}')" class="text-xs bg-emerald-950/60 text-emerald-300 border border-emerald-800 hover:bg-emerald-900 px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition" title="مراسلة الزبون على واتسابه">
                             <span>💬</span> <span>مراسلة</span>
                         </button>
-                        <button onclick="deleteOrder('${escapeHtml(o.id)}')" class="text-xs bg-red-950/60 hover:bg-red-900/80 text-red-400 border border-red-800/80 px-2 py-1.5 rounded-lg flex items-center gap-1 transition" title="حذف هذا الطلب">
+                        <button onclick="deleteOrder('${escapeHtml(String(o.id).replace(/[^A-Za-z0-9_-]/g,''))}')" class="text-xs bg-red-950/60 hover:bg-red-900/80 text-red-400 border border-red-800/80 px-2 py-1.5 rounded-lg flex items-center gap-1 transition" title="حذف هذا الطلب">
                             <span>🗑️</span> <span>حذف</span>
                         </button>
                     </div>
@@ -1604,6 +1498,7 @@ function clearFormProductImage(silent = false) {
 }
 
 function saveProduct(e) {
+    if (!isOwnerAuthenticated()) return;
     e.preventDefault();
     const editId = document.getElementById('edit-prod-id').value;
     const fileInput = document.getElementById('new-image-file');
@@ -1660,6 +1555,7 @@ function saveProduct(e) {
 }
 
 function editProduct(id) {
+    if (!isOwnerAuthenticated()) return;
     const p = findProductById(id);
     if (!p) return;
     setAdminTab('products');
@@ -1709,6 +1605,7 @@ function resetProductForm() {
 }
 
 function removeProductImage(id) {
+    if (!isOwnerAuthenticated()) return;
     const prod = findProductById(id);
     if (!prod || !hasValidImage(prod)) return;
 
@@ -1728,6 +1625,7 @@ function removeProductImage(id) {
 }
 
 function clearAllProductImages() {
+    if (!isOwnerAuthenticated()) return;
     if (!products.some(p => hasValidImage(p))) return;
     openAppConfirm('هل أنت متأكد من حذف صور جميع العطور والعودة للزجاجة الافتراضية؟', () => {
         products.forEach(p => { p.image = ''; });
@@ -1747,6 +1645,7 @@ function clearAllProductImages() {
 }
 
 function deleteProduct(id) {
+    if (!isOwnerAuthenticated()) return;
     openAppConfirm('هل أنت متأكد من حذف هذا العطر؟', () => {
         products = products.filter(p => String(p.id) !== String(id));
         markLocalDirty();
@@ -1759,6 +1658,7 @@ function deleteProduct(id) {
 }
 
 function clearDemoProducts() {
+    if (!isOwnerAuthenticated()) return;
     openAppConfirm('سيتم مسح جميع العطور الحالية لتبدأ بإضافة عطورك من الصفر. هل أنت متأكد؟', () => {
         products = [];
         markLocalDirty();
@@ -1775,8 +1675,8 @@ function clearDemoProducts() {
 // ==========================================
 
 function exportBackup() {
+    if (!isOwnerAuthenticated()) return;
     const data = {
-        ownerPassword,
         ownerWhatsApp,
         vfWallet,
         texts: defaultTexts,
@@ -1796,6 +1696,7 @@ function exportBackup() {
 }
 
 function changeThemeColor(hex) {
+    if (!isOwnerAuthenticated()) return;
     savedThemeColor = hex;
     localStorage.setItem('mario_theme_color', hex);
     document.documentElement.style.setProperty('--primary-gold', hex);
@@ -1804,22 +1705,18 @@ function changeThemeColor(hex) {
 }
 
 function saveStoreSettings() {
+    if (!isOwnerAuthenticated()) return;
     const newWhatsApp = document.getElementById('edit-owner-whatsapp').value.trim();
-    const newPass = document.getElementById('edit-owner-pass').value.trim();
     const newWallet = document.getElementById('edit-vf-wallet').value.trim();
 
     if (newWhatsApp) {
         ownerWhatsApp = cleanWhatsAppNumber(newWhatsApp);
-        localStorage.setItem('mario_owner_whatsapp', ownerWhatsApp);
+
         document.getElementById('edit-owner-whatsapp').value = formatDisplayPhone(ownerWhatsApp);
-    }
-    if (newPass) {
-        ownerPassword = newPass;
-        localStorage.setItem('mario_owner_password', ownerPassword);
     }
     if (newWallet) {
         vfWallet = newWallet;
-        localStorage.setItem('mario_vf_wallet', vfWallet);
+
         const vfDisp = document.getElementById('vf-wallet-display');
         if (vfDisp) vfDisp.innerText = vfWallet;
     }
@@ -1851,6 +1748,7 @@ function saveStoreSettings() {
 }
 
 function importBackup(e) {
+    if (!isOwnerAuthenticated()) return;
     const file = e.target.files && e.target.files[0];
     if (!file) return;
 
@@ -1886,11 +1784,11 @@ function importBackup(e) {
             }
             if (data.vfWallet) {
                 vfWallet = data.vfWallet;
-                localStorage.setItem('mario_vf_wallet', vfWallet);
+
             }
             if (data.orders && Array.isArray(data.orders) && data.orders.length > 0) {
-                orders = data.orders;
-                localStorage.setItem('mario_orders', JSON.stringify(orders));
+                orders = data.orders.filter(o => o && /^ORD-[A-Za-z0-9_-]{1,80}$/.test(String(o.id)));
+
                 orders.forEach(o => {
                     if (o && o.id) knownOrderIds.add(o.id);
                     pushOrderToCloud(o);
@@ -1911,6 +1809,7 @@ function importBackup(e) {
 }
 
 function copyProductsCode() {
+    if (!isOwnerAuthenticated()) return;
     const code = `const defaultProducts = ${JSON.stringify(products, null, 2)};`;
     navigator.clipboard.writeText(code).then(() => {
         showToast('تم نسخ كود المنتجات إلى الحافظة 📋', 'success');
@@ -1923,170 +1822,78 @@ function copyProductsCode() {
 // CLOUD SYNC SYSTEM (FIREBASE REALTIME DB)
 // ==========================================
 
-function formatFirebaseUrl(rawUrl) {
-    let url = (rawUrl || '').trim();
-    if (!url) return '';
-    if (url.endsWith('/')) url = url.slice(0, -1);
-    if (!url.endsWith('.json')) {
-        url += '/mario_store_data.json';
-    }
-    return url;
-}
+
 
 function saveCloudEndpoint() {
-    const input = document.getElementById('cloud-endpoint-input');
-    const rawUrl = input ? input.value.trim() : '';
-    const formattedUrl = formatFirebaseUrl(rawUrl);
-
-    cloudEndpoint = formattedUrl;
-    localStorage.setItem('mario_cloud_endpoint', formattedUrl);
-    if (input) input.value = formattedUrl;
-    updateCloudStatusBadge();
-
-    if (formattedUrl) {
-        pushStoreDataToCloud(true);
-        if (isOwnerAuthenticated()) startOrdersLiveSync();
-    } else {
-        stopOrdersLiveSync();
-        showToast('تم فصل المزامنة السحابية والعودة للتخزين المحلي فقط.', 'gold');
-    }
+    showToast('يتم ضبط اتصال Firebase من إعدادات المشروع فقط.', 'gold');
 }
 
 function updateCloudStatusBadge() {
     const badge = document.getElementById('cloud-sync-status');
     if (!badge) return;
-    if (cloudEndpoint) {
-        badge.className = 'text-xs px-3 py-1 rounded-full border border-emerald-600 bg-emerald-950/60 text-emerald-300 flex items-center gap-1.5';
-        badge.innerHTML = '<span>🟢</span> <span>متصل بالسحابة (يظهر للزوار فوراً)</span>';
-    } else {
-        badge.className = 'text-xs px-3 py-1 rounded-full border border-zinc-700 bg-zinc-900 text-zinc-400 flex items-center gap-1.5';
-        badge.innerHTML = '<span>⚪</span> <span>غير متصل بالسحابة (تخزين محلي فقط)</span>';
+    badge.textContent = catalogReady ? 'تم تحميل الكتالوج من Firebase' : 'المزامنة غير مفعّلة أو غير متاحة الآن';
+}
+
+
+
+async function pushStoreDataToCloud(showAlert = false) {
+    if (!isOwnerAuthenticated() || !catalogReady) {
+        showToast('لم يتم حفظ البيانات. سجل دخول المالك وحمّل الكتالوج أولًا.', 'error');
+        return false;
     }
-}
-
-function syncProductStockToCloud(prod) {
-    if (!cloudEndpoint || !prod) return;
-    const idx = products.findIndex(p => String(p.id) === String(prod.id));
-    if (idx === -1) return;
-    const [basePath, queryPart] = cloudEndpoint.split('?');
-    const qs = queryPart ? `?${queryPart}` : '';
-    const prodUrl = `${basePath.replace(/\.json$/i, '')}/products/${idx}.json${qs}`;
-    fetch(prodUrl, {
-        method: 'PATCH',
-        keepalive: true,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ stock: Number(prod.stock) })
-    }).catch(err => console.error('Stock cloud patch error:', err));
-}
-
-function pushStoreDataToCloud(showAlert = false) {
-    if (!cloudEndpoint) return;
     const payload = {
-        products: products,
-        texts: defaultTexts,
-        themeColor: savedThemeColor,
-        sectionOrder: sectionOrder,
-        vfWallet: vfWallet,
-        ownerWhatsApp: ownerWhatsApp,
-        updatedAt: new Date().toISOString()
+        products, texts:defaultTexts, themeColor:savedThemeColor,
+        sectionOrder, vfWallet, ownerWhatsApp, updatedAt:new Date().toISOString()
     };
-
-    fetch(cloudEndpoint, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    })
-    .then(res => {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+    try {
+        await window.MARIOCloud.writeStore(payload);
         localStorage.removeItem('mario_local_dirty');
-        if (showAlert) showToast('✅ تم الربط والمزامنة مع السحابة بنجاح!', 'success');
-    })
-    .catch(err => {
-        console.error('Cloud Sync Error:', err);
-        if (showAlert) showToast('❌ تعذر الاتصال بالسحابة. تأكد من رابط Firebase و Rules.', 'error');
-    });
+        if (showAlert) showToast('تمت المزامنة مع السحابة.', 'success');
+        return true;
+    } catch (_) {
+        showToast('تعذر حفظ التعديلات في Firebase.', 'error');
+        return false;
+    }
 }
 
-function fetchStoreDataFromCloud(showAlert = false) {
-    if (!cloudEndpoint) return;
-    if (!showAlert && localStorage.getItem('mario_local_dirty') === 'true') {
-        pushStoreDataToCloud(false);
-        return;
-    }
-    fetch(cloudEndpoint)
-        .then(res => res.json())
-        .then(data => {
-            if (!data) {
-                pushStoreDataToCloud(false);
-                return;
-            }
-            if (Array.isArray(data) && data.length > 0) {
-                products = data;
-                localStorage.setItem('mario_products', JSON.stringify(products));
-            } else if (typeof data === 'object') {
-                if (data.products && Array.isArray(data.products)) {
-                    products = data.products;
-                    localStorage.setItem('mario_products', JSON.stringify(products));
-                }
-                if (data.texts) {
-                    if (data.texts.heroSub) {
-                        defaultTexts.heroSub = data.texts.heroSub;
-                        localStorage.setItem('mario_hero_sub', defaultTexts.heroSub);
-                    }
-                    if (data.texts.upsellName) {
-                        defaultTexts.upsellName = data.texts.upsellName;
-                        localStorage.setItem('mario_upsell_name', defaultTexts.upsellName);
-                    }
-                    if (data.texts.upsellPrice !== undefined) {
-                        defaultTexts.upsellPrice = Number(data.texts.upsellPrice);
-                        localStorage.setItem('mario_upsell_price', defaultTexts.upsellPrice);
-                    }
-                }
-                if (data.themeColor) {
-                    savedThemeColor = data.themeColor;
-                    localStorage.setItem('mario_theme_color', savedThemeColor);
-                }
-                if (data.sectionOrder) {
-                    sectionOrder = normalizeSectionOrder(data.sectionOrder);
-                    localStorage.setItem('mario_section_order', JSON.stringify(sectionOrder));
-                }
-                if (data.vfWallet) {
-                    vfWallet = data.vfWallet;
-                    localStorage.setItem('mario_vf_wallet', vfWallet);
-                }
-                if (data.ownerWhatsApp) {
-                    ownerWhatsApp = data.ownerWhatsApp;
-                    localStorage.setItem('mario_owner_whatsapp', ownerWhatsApp);
-                }
-            }
-            localStorage.removeItem('mario_local_dirty');
-            applyCustomTexts();
-            applySectionOrder();
-            updateWhatsAppLinks();
-            renderProducts();
-            if (isOwnerAuthenticated()) renderAdmin();
-            if (showAlert) showToast('✅ تم سحب أحدث البيانات من السحابة بنجاح!', 'success');
-        })
-        .catch(err => {
-            console.log('Offline or Cloud Fetch Error, using local data.', err);
-            if (showAlert) showToast('❌ تعذر سحب البيانات من السحابة.', 'error');
-        });
+async function fetchStoreDataFromCloud(showAlert = false) {
+    try {
+        const data = await window.MARIOCloud.readStore();
+        if (!data || typeof data !== 'object') throw new Error('missing-catalog');
+        const record = Array.isArray(data) ? {products:data} : data;
+        products = Array.isArray(record.products) ? record.products.filter(Boolean)
+            : record.products && typeof record.products === 'object' ? Object.values(record.products) : [];
+        if (record.texts && typeof record.texts === 'object') {
+            ['heroSub','upsellName','upsellPrice'].forEach(k => {
+                if (record.texts[k] != null) defaultTexts[k] = record.texts[k];
+            });
+        }
+        if (/^#[0-9a-f]{6}$/i.test(record.themeColor || '')) savedThemeColor = record.themeColor;
+        if (record.sectionOrder) sectionOrder = normalizeSectionOrder(record.sectionOrder);
+        ownerWhatsApp = cleanWhatsAppNumber(record.ownerWhatsApp || '');
+        vfWallet = String(record.vfWallet || '').replace(/[^0-9+ -]/g,'');
+        catalogReady = true;
+        applyCustomTexts();
+        applySectionOrder();
+        updateWhatsAppLinks();
+        renderProducts();
+        saveAndRenderCart();
+        handlePaymentChange();
+        if (isOwnerAuthenticated()) renderAdmin();
+        if (showAlert) showToast('تم تحميل أحدث البيانات.', 'success');
+        return true;
+    } catch (_) {
+        catalogReady = false;
+        if (showAlert) showToast('تعذر قراءة كتالوج Firebase.', 'error');
+        return false;
+    } finally { updateCloudStatusBadge(); }
 }
 
 // ==========================================
 // FIREBASE ORDERS CLOUD SYNC (REALTIME MOBILE -> OWNER)
 // ==========================================
 
-function getOrdersCloudUrl(orderId = '') {
-    if (!cloudEndpoint) return '';
-    const [basePath, queryPart] = cloudEndpoint.split('?');
-    const qs = queryPart ? `?${queryPart}` : '';
-    const cleanBase = basePath.replace(/\.json$/i, '') + '_orders';
-    if (orderId) {
-        return `${cleanBase}/${encodeURIComponent(orderId)}.json${qs}`;
-    }
-    return `${cleanBase}.json${qs}`;
-}
+
 
 function updateOrdersLiveBadge(state = 'live') {
     const badge = document.getElementById('orders-live-sync-badge');
@@ -2103,221 +1910,82 @@ function updateOrdersLiveBadge(state = 'live') {
     }
 }
 
-function pushOrderToCloud(order) {
-    const url = getOrdersCloudUrl(order && order.id);
-    if (!url || !order) return Promise.resolve(false);
-    const cleanOrder = { ...order };
-    delete cleanOrder.pendingSync;
-
-    return fetch(url, {
-        method: 'PUT',
-        keepalive: true,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(cleanOrder)
-    })
-    .then(res => {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const localIdx = orders.findIndex(o => o.id === order.id);
-        if (localIdx !== -1 && orders[localIdx].pendingSync) {
-            delete orders[localIdx].pendingSync;
-            localStorage.setItem('mario_orders', JSON.stringify(orders));
-        }
-        return true;
-    })
-    .catch(() => {
-        const localIdx = orders.findIndex(o => o.id === order.id);
-        if (localIdx !== -1) {
-            orders[localIdx].pendingSync = true;
-            localStorage.setItem('mario_orders', JSON.stringify(orders));
-        }
-        return false;
-    });
+async function pushOrderToCloud(order) {
+    if (!isOwnerAuthenticated() || !order || !/^ORD-[A-Za-z0-9_-]{1,80}$/.test(String(order.id))) return false;
+    try { await window.MARIOCloud.restoreOrder(order); return true; }
+    catch (_) { showToast('تعذر استيراد طلب إلى Firebase.', 'error'); return false; }
 }
 
-function retryPendingOrdersSync() {
-    const pending = orders.filter(o => o && o.pendingSync);
-    pending.forEach(o => pushOrderToCloud(o));
-}
+
 
 function applyCloudOrdersSnapshot(data, notifyNew = false) {
-    const pendingLocal = orders.filter(o => o && o.pendingSync);
-    const cloudList = data && typeof data === 'object'
-        ? (Array.isArray(data) ? data.filter(Boolean) : Object.values(data).filter(Boolean))
-        : [];
-
-    const newlyArrived = [];
-    const mergedMap = new Map();
-
-    cloudList.forEach(o => {
-        if (o && o.id) {
-            mergedMap.set(o.id, o);
-            if (initialOrdersLoaded && !knownOrderIds.has(o.id)) {
-                newlyArrived.push(o);
-            }
-            knownOrderIds.add(o.id);
-        }
-    });
-
-    pendingLocal.forEach(o => {
-        if (o && o.id && !mergedMap.has(o.id)) {
-            mergedMap.set(o.id, o);
-            knownOrderIds.add(o.id);
-            pushOrderToCloud(o);
-        }
-    });
-
+    if (!isOwnerAuthenticated()) return;
+    const values = data && typeof data === 'object' ? Object.entries(data) : [];
+    const next = values.filter(([id,o]) => /^ORD-[A-Za-z0-9_-]{1,80}$/.test(id) && o && typeof o === 'object')
+        .map(([id,o]) => ({...o, id}));
+    const fresh = next.filter(o => !knownOrderIds.has(o.id));
+    const hadInitial = initialOrdersLoaded;
+    knownOrderIds = new Set(next.map(o => o.id));
     initialOrdersLoaded = true;
-    orders = Array.from(mergedMap.values()).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
-    localStorage.setItem('mario_orders', JSON.stringify(orders));
-
-    if (isOwnerAuthenticated()) renderAdmin();
-
-    if (notifyNew && newlyArrived.length > 0) {
+    orders = next.sort((a,b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+    renderAdmin();
+    if (hadInitial && notifyNew && fresh.length) {
         playNewOrderChime();
-        const latest = newlyArrived[0];
-        showToast(`🔔 طلب جديد وارد (${latest.id}) من ${latest.customer} — ${latest.total} EGP`, 'success');
+        showToast(currentLang === 'ar' ? 'وصل طلب جديد للمراجعة.' : 'New order received.', 'success');
     }
 }
 
-function fetchOrdersFromCloud(showAlert = false, notifyNew = false) {
-    const url = getOrdersCloudUrl();
-    if (!url) return;
-
-    fetch(url)
-        .then(res => {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            return res.json();
-        })
-        .then(data => {
-            applyCloudOrdersSnapshot(data, notifyNew);
-            if (showAlert) showToast('✅ تم تحديث سجل الطلبات من السحابة بنجاح!', 'success');
-        })
-        .catch(() => {
-            updateOrdersLiveBadge('error');
-            if (showAlert) showToast('❌ تعذر سحب الطلبات من السحابة. تأكد من Rules في Firebase.', 'error');
-        });
+async function fetchOrdersFromCloud(showAlert = false, notifyNew = false) {
+    if (!isOwnerAuthenticated()) return;
+    try {
+        const result = await window.MARIOCloud.readOrders();
+        if (!isOwnerAuthenticated()) return;
+        applyCloudOrdersSnapshot(result,notifyNew);
+        if (showAlert) showToast('تم تحميل الطلبات.', 'success');
+    } catch (_) { if (showAlert) showToast('تعذر تحميل الطلبات.', 'error'); }
 }
 
-function startOrdersLiveSync() {
+async function startOrdersLiveSync() {
     stopOrdersLiveSync();
-    const url = getOrdersCloudUrl();
-    if (!url) return;
-
-    // Initial HTTP fetch for immediate render
-    fetchOrdersFromCloud(false, false);
-
-    // Real-time Server-Sent Events (SSE) stream directly from Firebase Realtime Database
-    if (typeof window.EventSource !== 'undefined') {
-        try {
-            ordersEventSource = new EventSource(url);
-
-            ordersEventSource.addEventListener('put', (e) => {
-                updateOrdersLiveBadge('live');
-                const payload = JSON.parse(e.data);
-                if (!payload) return;
-
-                if (payload.path === '/') {
-                    applyCloudOrdersSnapshot(payload.data, true);
-                } else if (payload.path && payload.path.startsWith('/')) {
-                    const orderId = decodeURIComponent(payload.path.slice(1));
-                    if (payload.data && typeof payload.data === 'object') {
-                        const isNew = initialOrdersLoaded && !knownOrderIds.has(orderId);
-                        knownOrderIds.add(orderId);
-                        const idx = orders.findIndex(o => o.id === orderId);
-                        if (idx !== -1) orders[idx] = payload.data;
-                        else orders.unshift(payload.data);
-                        orders.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
-                        localStorage.setItem('mario_orders', JSON.stringify(orders));
-                        if (isOwnerAuthenticated()) renderAdmin();
-                        if (isNew) {
-                            playNewOrderChime();
-                            showToast(`🔔 طلب جديد وارد (${payload.data.id}) من ${payload.data.customer} — ${payload.data.total} EGP`, 'success');
-                        }
-                    } else if (payload.data === null) {
-                        knownOrderIds.delete(orderId);
-                        orders = orders.filter(o => o.id !== orderId);
-                        localStorage.setItem('mario_orders', JSON.stringify(orders));
-                        if (isOwnerAuthenticated()) renderAdmin();
-                    }
-                }
-            });
-
-            ordersEventSource.addEventListener('patch', (e) => {
-                updateOrdersLiveBadge('live');
-                const payload = JSON.parse(e.data);
-                if (!payload || !payload.data) return;
-
-                if (payload.path === '/') {
-                    Object.entries(payload.data).forEach(([id, val]) => {
-                        if (val && typeof val === 'object') {
-                            knownOrderIds.add(id);
-                            const idx = orders.findIndex(o => o.id === id);
-                            if (idx !== -1) orders[idx] = { ...orders[idx], ...val };
-                            else orders.unshift(val);
-                        }
-                    });
-                } else if (payload.path && payload.path.startsWith('/')) {
-                    const orderId = decodeURIComponent(payload.path.slice(1));
-                    const idx = orders.findIndex(o => o.id === orderId);
-                    if (idx !== -1) {
-                        orders[idx] = { ...orders[idx], ...payload.data };
-                    }
-                }
-                localStorage.setItem('mario_orders', JSON.stringify(orders));
-                if (isOwnerAuthenticated()) renderAdmin();
-            });
-
-            ordersEventSource.onerror = () => {
-                updateOrdersLiveBadge('polling');
-            };
-        } catch (_) {
-            updateOrdersLiveBadge('polling');
-        }
-    }
-
-    // Fallback periodic sync every 6 seconds if SSE is interrupted
-    ordersLiveTimer = setInterval(() => {
-        const adminView = document.getElementById('admin-view');
-        if (isOwnerAuthenticated() && adminView && !adminView.classList.contains('hidden')) {
-            if (!ordersEventSource || ordersEventSource.readyState === EventSource.CLOSED) {
-                updateOrdersLiveBadge('polling');
-                fetchOrdersFromCloud(false, true);
-            }
-        }
-    }, 6000);
+    if (!isOwnerAuthenticated()) return;
+    const generation = ordersWatchGeneration;
+    try {
+        const unsubscribe = await window.MARIOCloud.watchOrders(data => {
+            if (generation !== ordersWatchGeneration || !isOwnerAuthenticated()) return;
+            applyCloudOrdersSnapshot(data,true);
+            updateOrdersLiveBadge('live');
+        }, () => updateOrdersLiveBadge('error'));
+        if (generation === ordersWatchGeneration && isOwnerAuthenticated()) ordersUnsubscribe = unsubscribe;
+        else unsubscribe();
+    } catch (_) { updateOrdersLiveBadge('error'); }
 }
 
 function stopOrdersLiveSync() {
-    if (ordersEventSource) {
-        ordersEventSource.close();
-        ordersEventSource = null;
-    }
-    if (ordersLiveTimer) {
-        clearInterval(ordersLiveTimer);
-        ordersLiveTimer = null;
-    }
+    ordersWatchGeneration++;
+    if (ordersUnsubscribe) ordersUnsubscribe();
+    ordersUnsubscribe = null;
+    if (ordersEventSource) ordersEventSource.close();
+    ordersEventSource = null;
+    if (ordersLiveTimer) clearInterval(ordersLiveTimer);
+    ordersLiveTimer = null;
 }
 
-function updateOrderStatusInCloud(orderId, newStatus) {
-    const url = getOrdersCloudUrl(orderId);
-    if (!url) return;
-    fetch(url, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus })
-    }).catch(err => console.error('Order status cloud sync error:', err));
+async function updateOrderStatusInCloud(orderId, newStatus) {
+    if (!isOwnerAuthenticated()) return false;
+    try { await window.MARIOCloud.updateOrderStatus(orderId,newStatus); return true; }
+    catch (_) { showToast('تعذر تحديث حالة الطلب.', 'error'); await fetchOrdersFromCloud(); return false; }
 }
 
-function deleteOrderFromCloud(orderId) {
-    const url = getOrdersCloudUrl(orderId);
-    if (!url) return;
-    fetch(url, { method: 'DELETE' }).catch(err => console.error('Order delete cloud sync error:', err));
+async function deleteOrderFromCloud(orderId) {
+    if (!isOwnerAuthenticated()) return false;
+    try { await window.MARIOCloud.deleteOrder(orderId); return true; }
+    catch (_) { showToast('تعذر حذف الطلب.', 'error'); await fetchOrdersFromCloud(); return false; }
 }
 
-function clearAllOrdersInCloud() {
-    const url = getOrdersCloudUrl();
-    if (!url) return;
-    fetch(url, { method: 'DELETE' }).catch(err => console.error('Clear orders cloud sync error:', err));
+async function clearAllOrdersInCloud() {
+    if (!isOwnerAuthenticated()) return false;
+    try { await window.MARIOCloud.clearOrders(); return true; }
+    catch (_) { showToast('تعذر حذف الطلبات.', 'error'); await fetchOrdersFromCloud(); return false; }
 }
 
 // ==========================================
@@ -2404,17 +2072,29 @@ document.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('hashchange', handleAdminRoute);
-window.addEventListener('online', retryPendingOrdersSync);
+window.addEventListener('online', () => fetchStoreDataFromCloud());
 
-document.addEventListener('DOMContentLoaded', () => {
-    ['mario_brand_logo', 'mario_hero_tag', 'mario_hero_title', 'mario_hero_cta', 'mario_collection_title', 'mario_footer_sub'].forEach(k => localStorage.removeItem(k));
+document.addEventListener('DOMContentLoaded', async () => {
     applyCustomTexts();
     applySectionOrder();
     updateWhatsAppLinks();
     renderProducts('all');
     saveAndRenderCart();
     handlePaymentChange();
-    fetchStoreDataFromCloud();
-    retryPendingOrdersSync();
+    cloudsSetup();
+    cloudReady = await window.MARIOCloud.ready;
+    if (cloudReady) await fetchStoreDataFromCloud();
+    else {
+        const grid = document.getElementById('products-grid');
+        if (grid) grid.textContent = 'جارٍ تجهيز اتصال المتجر. يرجى المحاولة لاحقًا.';
+    }
     handleAdminRoute();
 });
+function cloudsSetup() {
+    window.MARIOCloud.onOwnerChanged(active => {
+        if (active) return;
+        stopOrdersLiveSync();
+        clearOwnerData();
+        if (!document.getElementById('admin-view').classList.contains('hidden')) switchView('store');
+    });
+}
