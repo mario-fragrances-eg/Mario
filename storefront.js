@@ -7,6 +7,10 @@
     'use strict';
     i18n.ar.cart_title = 'سلة التسوق';
     i18n.en.cart_title = 'Shopping bag';
+    i18n.ar.order_success_title = 'تم تسجيل طلبك للمراجعة!';
+    i18n.en.order_success_title = 'Order received for review!';
+    i18n.ar.auth_modal_sub = 'سجّل الدخول بالبريد الإلكتروني وكلمة المرور لحساب المالك.';
+    i18n.en.auth_modal_sub = 'Sign in with the owner account email and password.';
     let bottleNumber = 0;
 
     function applyCustomTexts() {
@@ -364,6 +368,7 @@
     }
 
     function editProduct(id) {
+        if (!isOwnerAuthenticated()) return;
         const p = findProductById(id);
         if (!p) return;
         setAdminTab('products');

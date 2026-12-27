@@ -298,20 +298,17 @@
                     <div class="flex items-center gap-2.5">
                         <span class="text-2xl">☁️</span>
                         <div>
-                            <h3 class="font-bold text-base gold-text">المزامنة السحابية الحية (مرتبطة تلقائياً بقاعدة بيانات my-amario)</h3>
+                            <h3 class="font-bold text-base gold-text">المزامنة السحابية الآمنة</h3>
                             <p class="text-xs text-zinc-400">أي عطر أو سعر تعدله يظهر لكل الزبائن على هواتفهم فوراً، وأي طلب يطلبه زبون يصلك مباشرة هنا.</p>
                         </div>
                     </div>
                     <span id="cloud-sync-status" class="text-xs px-3 py-1 rounded-full border border-emerald-600 bg-emerald-950/60 text-emerald-300 flex items-center gap-1.5">
-                        <span>🟢</span> <span>متصل بالسحابة (يظهر للزوار فوراً)</span>
+                        لم يتم تحميل بيانات Firebase بعد
                     </span>
                 </div>
 
                 <div class="flex flex-col sm:flex-row gap-2.5 mt-3">
-                    <input id="cloud-endpoint-input" type="url" dir="ltr" class="flex-grow bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-xl px-4 py-2.5 text-xs font-mono text-emerald-300 outline-none">
-                    <button type="button" onclick="saveCloudEndpoint()" class="gold-bg text-black font-bold text-xs px-5 py-2.5 rounded-xl hover:opacity-90 transition whitespace-nowrap">
-                        🔗 حفظ وتفعيل المزامنة
-                    </button>
+                    <input id="cloud-endpoint-input" readonly type="url" dir="ltr" class="flex-grow bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-xl px-4 py-2.5 text-xs font-mono text-emerald-300 outline-none">
                     <button type="button" onclick="pushStoreDataToCloud(true)" class="bg-emerald-900/60 hover:bg-emerald-800/80 text-emerald-200 border border-emerald-700 font-bold text-xs px-4 py-2.5 rounded-xl transition whitespace-nowrap">
                         ⬆️ رفع التعديلات الآن
                     </button>
@@ -395,10 +392,6 @@
                             <div>
                                 <label class="block text-xs text-zinc-400 mb-1" data-i18n="lbl_vf_wallet">رقم محفظة الكاش</label>
                                 <input id="edit-vf-wallet" type="text" class="w-full bg-black/60 border border-white/10 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-[#D4AF37]">
-                            </div>
-                            <div>
-                                <label class="block text-xs text-zinc-400 mb-1" data-i18n="lbl_owner_pass">كلمة مرور المالك</label>
-                                <input id="edit-owner-pass" type="password" autocomplete="new-password" class="w-full bg-black/60 border border-white/10 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-[#D4AF37]">
                             </div>
                         </div>
 
@@ -493,6 +486,7 @@
 
         <!-- Recent Orders Table -->
         <div id="admin-sec-orders" class="mt-8 luxury-card p-6 rounded-2xl overflow-x-auto">
+            <p class="text-sm text-amber-300 mb-4">الطلبات الجديدة قيد المراجعة. راجع الأسعار والكميات، ثم حدّث المخزون من جدول العطور عند تأكيد الطلب.</p>
             <div class="flex flex-wrap justify-between items-center mb-4 gap-3">
                 <div class="flex items-center gap-2 flex-wrap">
                     <h3 class="text-lg font-bold flex items-center gap-2">
@@ -571,7 +565,7 @@
         <div class="bg-[#121217] border border-[#D4AF37]/45 rounded-3xl p-6 md:p-8 w-full max-w-md shadow-2xl text-center relative animate-fade-up">
             <button onclick="closeOrderSuccessModal()" aria-label="إغلاق" data-label="Close" class="absolute top-4 left-4 text-zinc-400 hover:text-white text-xl">&times;</button>
             <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-emerald-950/60 border border-emerald-500/50 flex items-center justify-center text-3xl text-emerald-400">✓</div>
-            <h3 class="text-xl font-bold text-white mb-1" data-i18n="order_success_title">تم تسجيل طلبك بنجاح!</h3>
+            <h3 class="text-xl font-bold text-white mb-1" data-i18n="order_success_title">تم تسجيل طلبك للمراجعة!</h3>
             <p class="text-xs text-zinc-400 mb-4" id="order-success-id"></p>
             <div id="order-success-summary" class="text-xs text-zinc-300 bg-black/50 border border-white/10 rounded-2xl p-4 text-start space-y-1.5 mb-5"></div>
             <a id="order-success-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-luxury w-full bg-[#25D366] hover:bg-[#20bd5a] text-black font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 text-sm shadow-lg mb-2.5">
@@ -591,11 +585,14 @@
             </div>
 
             <h3 class="text-xl font-bold mb-1 gold-text" data-i18n="auth_modal_title">منطقة خاصة بالمالك فقط</h3>
-            <p class="text-zinc-400 text-xs mb-6" data-i18n="auth_modal_sub">يرجى إدخال كلمة مرور المالك للوصول إلى لوحة التحكم والتعديل على المتجر</p>
+            <p class="text-zinc-400 text-xs mb-6" data-i18n="auth_modal_sub">سجّل الدخول بالبريد الإلكتروني وكلمة المرور لحساب المالك.</p>
 
             <form id="admin-auth-form" onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <label for="admin-email-input" class="block text-xs text-zinc-300 text-start" data-ar="البريد الإلكتروني للمالك" data-en="Owner email">البريد الإلكتروني للمالك</label>
+                <input id="admin-email-input" type="email" autocomplete="username" required maxlength="254" dir="ltr" placeholder="name@example.com" class="w-full bg-black/70 border border-white/15 rounded-xl px-4 py-3 text-sm outline-none">
+                <label for="admin-pass-input" class="block text-xs text-zinc-300 text-start" data-ar="كلمة المرور" data-en="Password">كلمة المرور</label>
                 <div class="relative">
-                    <input id="admin-pass-input" type="password" required placeholder="أدخل كلمة المرور / Password" class="w-full bg-black/70 border border-white/15 rounded-xl px-11 py-3 text-sm text-center tracking-widest text-white focus:border-[#D4AF37] outline-none transition">
+                    <input id="admin-pass-input" type="password" autocomplete="current-password" required placeholder="أدخل كلمة المرور / Password" class="w-full bg-black/70 border border-white/15 rounded-xl px-11 py-3 text-sm text-center tracking-widest text-white focus:border-[#D4AF37] outline-none transition">
                     <button type="button" onclick="toggleAuthPassVisibility()" class="absolute top-1/2 -translate-y-1/2 left-3 text-xs text-zinc-400 hover:text-white px-1.5 py-1" title="إظهار / إخفاء">👁️</button>
                     <p id="admin-auth-error" class="hidden text-xs text-red-400 mt-2 font-semibold"></p>
                 </div>
@@ -603,6 +600,7 @@
                 <button type="submit" class="btn-luxury w-full gold-bg text-black font-bold py-3 rounded-xl text-sm shadow-md" data-i18n="btn_login_admin">
                     تسجيل الدخول كمالك
                 </button>
+                <button type="button" onclick="resetOwnerPassword()" class="w-full text-sm gold-text py-2" data-ar="نسيت كلمة المرور؟" data-en="Forgot password?">نسيت كلمة المرور؟</button>
                 <button type="button" onclick="closeAdminAuth()" class="w-full text-zinc-400 text-xs hover:text-white py-1 transition" data-i18n="btn_cancel">
                     إلغاء والعودة للمتجر
                 </button>
@@ -656,12 +654,12 @@
                         <p class="text-xs text-red-200 font-semibold">
                             حول إجمالي المبلغ على محفظة الكاش: <span id="vf-wallet-display" class="font-mono text-white bg-red-900/70 px-2 py-0.5 rounded"></span>
                         </p>
-                        <input id="vf-sender-phone" placeholder="رقم المحفظة المحول منها (اختياري للتأكيد)" class="w-full bg-black/70 border border-white/10 rounded-lg px-3 py-1.5 text-xs outline-none">
+                        <input id="vf-sender-phone" maxlength="24" placeholder="رقم المحفظة المحول منها (اختياري للتأكيد)" class="w-full bg-black/70 border border-white/10 rounded-lg px-3 py-1.5 text-xs outline-none">
                     </div>
 
-                    <input id="cust-name" aria-label="الاسم بالكامل" data-label="Full name" autocomplete="name" required placeholder="الاسم بالكامل / Full Name" class="w-full bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2.5 text-sm outline-none">
-                    <input id="cust-phone" aria-label="رقم الموبايل" data-label="Phone number" type="tel" autocomplete="tel" required placeholder="رقم الموبايل / Phone Number" class="w-full bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2.5 text-sm outline-none">
-                    <input id="cust-address" aria-label="عنوان التوصيل" data-label="Delivery address" autocomplete="street-address" required placeholder="المحافظة والعنوان بالتفصيل / Address" class="w-full bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2.5 text-sm outline-none">
+                    <input id="cust-name" maxlength="120" aria-label="الاسم بالكامل" data-label="Full name" autocomplete="name" required placeholder="الاسم بالكامل / Full Name" class="w-full bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2.5 text-sm outline-none">
+                    <input id="cust-phone" maxlength="24" aria-label="رقم الموبايل" data-label="Phone number" type="tel" autocomplete="tel" required placeholder="رقم الموبايل / Phone Number" class="w-full bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2.5 text-sm outline-none">
+                    <input id="cust-address" maxlength="500" aria-label="عنوان التوصيل" data-label="Delivery address" autocomplete="street-address" required placeholder="المحافظة والعنوان بالتفصيل / Address" class="w-full bg-black/70 border border-white/10 focus:border-[#D4AF37] rounded-xl px-3 py-2.5 text-sm outline-none">
 
                     <button type="submit" id="checkout-submit-btn" class="btn-luxury w-full gold-bg text-black font-bold py-3.5 rounded-xl mt-2 flex items-center justify-center gap-2 text-sm shadow-lg">
                         <svg aria-hidden="true" class="ic"><use href="#i-bag"/></svg>
@@ -701,6 +699,8 @@
       </div>
       <div dir="ltr" class="credit">Designed &amp; Developed by <strong>Eng. Mohamed Arafat</strong></div>
     </footer>
+    <script src="firebase-config.js"></script>
+    <script src="firebase-service.js"></script>
     <script src="script.js"></script>
     <script src="storefront.js"></script>
     <script src="motion.js"></script>
