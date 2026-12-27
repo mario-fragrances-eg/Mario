@@ -23,7 +23,7 @@
           ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.isString() && newData.val().length <= 100)"
         },
         "createdAt": {
-          ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.isNumber() && newData.val() > 0 && newData.val() <= now)"
+          ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.isNumber() && newData.val() > 0 && newData.val() <= now + 300000)"
         },
         "customer": {
           ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (newData.isString() && newData.val().length >= 1 && newData.val().length <= 120)"
@@ -53,7 +53,7 @@
           ".validate": "auth != null && root.child('mario_admins').child(auth.uid).val() === true"
         },
         ".validate": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || newData.hasChildren(['id', 'date', 'createdAt', 'customer', 'phone', 'address', 'items', 'total', 'payment', 'method', 'status'])",
-        ".write": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (!data.exists() && newData.exists() && $id.matches(/^ORD-[A-Za-z0-9_-]{10,80}$/) && newData.child('status').val() === 'جديد (قيد المراجعة)' && newData.child('id').val() === $id)"
+        ".write": "(auth != null && root.child('mario_admins').child(auth.uid).val() === true) || (!data.exists() && newData.exists() && $id.matches(/^ORD-([1-9][0-9]{3}|[A-Za-z0-9_-]{20})$/) && newData.child('status').val() === 'جديد (قيد المراجعة)' && newData.child('id').val() === $id)"
       }
     }
   }

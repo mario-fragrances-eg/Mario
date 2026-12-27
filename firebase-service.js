@@ -6,8 +6,25 @@
   let auth;
   let db;
   let approved = null;
+  let unsubscribeOwner = null;
   const listeners = new Set();
   const changes = () => listeners.forEach(fn => fn(Boolean(approved && approved === auth?.currentUser?.uid)));
+  const forgetOwner = () => {
+    approved = null;
+    unsubscribeOwner?.();
+    unsubscribeOwner = null;
+    changes();
+  };
+  const observeOwner = uid => {
+    const revoke = () => {
+      if (approved !== uid) return;
+      forgetOwner();
+      if (auth.currentUser?.uid === uid) api.signOut(auth).catch(() => {});
+    };
+    unsubscribeOwner = api.onValue(api.ref(db, 'mario_admins/' + uid), snapshot => {
+      if (snapshot.val() !== true) revoke();
+    }, revoke);
+  };
   const check = async user => {
     const identity = user?.uid;
     if (!identity) return false;
@@ -34,10 +51,7 @@
     auth = api.initializeAuth(app, {persistence: api.inMemoryPersistence});
     db = api.getDatabase(app);
     api.onIdTokenChanged(auth, user => {
-      if (!user || approved !== user.uid) { approved = null; changes(); }
-      else check(user).then(ok => { if (!ok && approved === user.uid) { approved = null; changes(); } }).catch(() => {
-        if (approved === user.uid) { approved = null; changes(); }
-      });
+      if (approved && user?.uid !== approved) forgetOwner();
     });
     return true;
   })().catch(error => {
@@ -51,8 +65,7 @@
     await ensure();
     const user = auth.currentUser;
     if (!user || approved !== user.uid || !await check(user)) {
-      approved = null;
-      changes();
+      forgetOwner();
       throw new Error('owner-required');
     }
   };
@@ -62,22 +75,21 @@
     onOwnerChanged(callback) { listeners.add(callback); return () => listeners.delete(callback); },
     async signIn(email, password) {
       await ensure();
-      approved = null;
+      if (approved) forgetOwner();
       try {
         const result = await api.signInWithEmailAndPassword(auth, email, password);
-        if (!await check(result.user)) throw new Error('owner-required');
+        if (!await check(result.user) || auth.currentUser?.uid !== result.user.uid) throw new Error('owner-required');
         approved = result.user.uid;
+        observeOwner(approved);
         changes();
       } catch (error) {
-        approved = null;
+        forgetOwner();
         await api.signOut(auth).catch(() => {});
-        changes();
         throw error;
       }
     },
     async signOut() {
-      approved = null;
-      changes();
+      forgetOwner();
       if (auth) await api.signOut(auth);
     },
     async resetPassword(email) {
@@ -102,7 +114,7 @@
     },
     async createOrder(order) {
       await ensure();
-      // Server-generated IDs avoid accidental collision with the old four-digit IDs.
+      // Use Firebase push IDs for new orders, distinct from the old four-digit format.
       const target = api.push(api.ref(db,'mario_store_data_orders'));
       const record = {...order,id:'ORD-' + target.key,createdAt:api.serverTimestamp()};
       await api.set(api.ref(db,'mario_store_data_orders/' + record.id),record);
